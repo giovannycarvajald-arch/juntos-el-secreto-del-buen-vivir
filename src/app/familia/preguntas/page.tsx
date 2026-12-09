@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { ArrowLeft, Heart, LoaderCircle, MessageCircleHeart, Plus, Shuffle, Sparkles } from 'lucide-react';
 
-type Question = { id: string; prompt: string; category: string; custom?: boolean };\ntype FamilyMember = { id: string; display_name: string; avatar_emoji: string };\ntype SavedResponse = { id: string; question_key: string; question_prompt: string; member_id: string; response: string; created_at: string };
+type Question = { id: string; prompt: string; category: string; custom?: boolean };
+type FamilyMember = { id: string; display_name: string; avatar_emoji: string };
+type SavedResponse = { id: string; question_key: string; question_prompt: string; member_id: string; response: string; created_at: string };
 
 const starterQuestions: Question[] = [
   {id:'q1',category:'Conocernos',prompt:'¿Qué es algo que te hace sentir querido por nuestra familia?'},
@@ -48,7 +50,11 @@ export default function FamilyQuestionsPage() {
   const [loading,setLoading] = useState(true);
   const [familyId,setFamilyId] = useState('');
   const [isParent,setIsParent] = useState(false);
-  const [customQuestions,setCustomQuestions] = useState<Question[]>([]);\n  const [members,setMembers] = useState<FamilyMember[]>([]);\n  const [savedResponses,setSavedResponses] = useState<SavedResponse[]>([]);\n  const [selectedMember,setSelectedMember] = useState('');\n  const [responseText,setResponseText] = useState('');
+  const [customQuestions,setCustomQuestions] = useState<Question[]>([]);
+  const [members,setMembers] = useState<FamilyMember[]>([]);
+  const [savedResponses,setSavedResponses] = useState<SavedResponse[]>([]);
+  const [selectedMember,setSelectedMember] = useState('');
+  const [responseText,setResponseText] = useState('');
   const [category,setCategory] = useState('Todas');
   const [current,setCurrent] = useState<Question | null>(null);
   const [showForm,setShowForm] = useState(false);
@@ -84,7 +90,20 @@ export default function FamilyQuestionsPage() {
     setNotice('');setError('');
   }
 
-  const currentResponses=useMemo(()=>current?savedResponses.filter(r=>r.question_key===current.id):[],[current,savedResponses]);\n\n  async function saveResponse(event:FormEvent<HTMLFormElement>){\n    event.preventDefault();\n    if(!current||!selectedMember||!responseText.trim()||saving)return;\n    setSaving(true);setError('');setNotice('');\n    const db=createClient();\n    const {data,error:insertError}=await db.from('family_question_responses').insert({family_id:familyId,question_key:current.id,question_prompt:current.prompt,member_id:selectedMember,response:responseText.trim()}).select('id,question_key,question_prompt,member_id,response,created_at').single();\n    if(insertError){setError(insertError.message);setSaving(false);return;}\n    setSavedResponses(prev=>[data as SavedResponse,...prev]);\n    setResponseText('');setNotice('¡Respuesta guardada en el historial familiar!');setSaving(false);\n  }\n\n  async function addQuestion(event:FormEvent<HTMLFormElement>){
+  const currentResponses=useMemo(()=>current?savedResponses.filter(r=>r.question_key===current.id):[],[current,savedResponses]);
+
+  async function saveResponse(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!current||!selectedMember||!responseText.trim()||saving)return;
+    setSaving(true);setError('');setNotice('');
+    const db=createClient();
+    const {data,error:insertError}=await db.from('family_question_responses').insert({family_id:familyId,question_key:current.id,question_prompt:current.prompt,member_id:selectedMember,response:responseText.trim()}).select('id,question_key,question_prompt,member_id,response,created_at').single();
+    if(insertError){setError(insertError.message);setSaving(false);return;}
+    setSavedResponses(prev=>[data as SavedResponse,...prev]);
+    setResponseText('');setNotice('¡Respuesta guardada en el historial familiar!');setSaving(false);
+  }
+
+  async function addQuestion(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(!newPrompt.trim()||saving)return;
     setSaving(true);setError('');setNotice('');
