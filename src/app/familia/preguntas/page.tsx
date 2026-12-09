@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { ArrowLeft, Heart, LoaderCircle, MessageCircleHeart, Plus, Shuffle, Sparkles } from 'lucide-react';
 
-type Question = { id: string; prompt: string; category: string; custom?: boolean };
+type Question = { id: string; prompt: string; category: string; custom?: boolean };\ntype FamilyMember = { id: string; display_name: string; avatar_emoji: string };\ntype SavedResponse = { id: string; question_key: string; question_prompt: string; member_id: string; response: string; created_at: string };
 
 const starterQuestions: Question[] = [
   {id:'q1',category:'Conocernos',prompt:'¿Qué es algo que te hace sentir querido por nuestra familia?'},
@@ -48,7 +48,7 @@ export default function FamilyQuestionsPage() {
   const [loading,setLoading] = useState(true);
   const [familyId,setFamilyId] = useState('');
   const [isParent,setIsParent] = useState(false);
-  const [customQuestions,setCustomQuestions] = useState<Question[]>([]);
+  const [customQuestions,setCustomQuestions] = useState<Question[]>([]);\n  const [members,setMembers] = useState<FamilyMember[]>([]);\n  const [savedResponses,setSavedResponses] = useState<SavedResponse[]>([]);\n  const [selectedMember,setSelectedMember] = useState('');\n  const [responseText,setResponseText] = useState('');
   const [category,setCategory] = useState('Todas');
   const [current,setCurrent] = useState<Question | null>(null);
   const [showForm,setShowForm] = useState(false);
@@ -84,7 +84,7 @@ export default function FamilyQuestionsPage() {
     setNotice('');setError('');
   }
 
-  async function addQuestion(event:FormEvent<HTMLFormElement>){
+  const currentResponses=useMemo(()=>current?savedResponses.filter(r=>r.question_key===current.id):[],[current,savedResponses]);\n\n  async function saveResponse(event:FormEvent<HTMLFormElement>){\n    event.preventDefault();\n    if(!current||!selectedMember||!responseText.trim()||saving)return;\n    setSaving(true);setError('');setNotice('');\n    const db=createClient();\n    const {data,error:insertError}=await db.from('family_question_responses').insert({family_id:familyId,question_key:current.id,question_prompt:current.prompt,member_id:selectedMember,response:responseText.trim()}).select('id,question_key,question_prompt,member_id,response,created_at').single();\n    if(insertError){setError(insertError.message);setSaving(false);return;}\n    setSavedResponses(prev=>[data as SavedResponse,...prev]);\n    setResponseText('');setNotice('¡Respuesta guardada en el historial familiar!');setSaving(false);\n  }\n\n  async function addQuestion(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(!newPrompt.trim()||saving)return;
     setSaving(true);setError('');setNotice('');
@@ -135,6 +135,24 @@ export default function FamilyQuestionsPage() {
             </>}
             <button onClick={drawQuestion} disabled={!available.length} className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-[#263238] px-7 py-4 text-sm font-black text-white shadow-soft transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"><Shuffle size={17}/>{current?'Otra pregunta':'Descubrir pregunta'}</button>
           </div>
+          {current&&<div className="mt-6 rounded-3xl border border-emerald-100 bg-[#f8fcf9] p-5 sm:p-6">
+            <div><h3 className="text-lg font-black">Guardar una respuesta</h3><p className="mt-1 text-sm text-slate-600">Elijan quién está respondiendo y escriban lo que quiera compartir.</p></div>
+            {isParent ? <form onSubmit={saveResponse} className="mt-4 grid gap-3">
+              <label className="text-sm font-bold">¿Quién responde?
+                <select required value={selectedMember} onChange={e=>setSelectedMember(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 font-normal">
+                  {members.map(member=><option key={member.id} value={member.id}>{member.avatar_emoji} {member.display_name}</option>)}
+                </select>
+              </label>
+              <label className="text-sm font-bold">Su respuesta
+                <textarea required maxLength={2000} value={responseText} onChange={e=>setResponseText(e.target.value)} placeholder="Escriban aquí lo que respondió…" className="mt-2 min-h-28 w-full rounded-xl border border-slate-200 bg-white p-3 font-normal outline-none focus:border-emerald-600"/>
+              </label>
+              <div className="flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-slate-500">La respuesta quedará guardada para volver a leerla.</span><button disabled={saving||!responseText.trim()||!selectedMember} className="rounded-full bg-emerald-800 px-6 py-3 text-sm font-bold text-white disabled:opacity-50">{saving?'Guardando…':'Guardar respuesta'}</button></div>
+            </form> : <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Un adulto administrador puede registrar las respuestas y asignarlas a cada integrante.</p>}
+            <div className="mt-6 border-t border-emerald-100 pt-5">
+              <h4 className="font-black">Respuestas guardadas ({currentResponses.length})</h4>
+              {currentResponses.length ? <div className="mt-3 grid gap-3">{currentResponses.map(answer=>{const member=members.find(m=>m.id===answer.member_id);return <article key={answer.id} className="rounded-2xl bg-white p-4 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-bold">{member?member.avatar_emoji+' '+member.display_name:'Integrante'}</span><time className="text-xs text-slate-400">{new Date(answer.created_at).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'})}</time></div><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{answer.response}</p></article>;})}</div> : <p className="mt-2 text-sm text-slate-500">Todavía no hay respuestas guardadas para esta pregunta.</p>}
+            </div>
+          </div>}
           {error&&<p role="alert" className="mt-4 rounded-2xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
           {notice&&<p role="status" className="mt-4 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
         </section>
