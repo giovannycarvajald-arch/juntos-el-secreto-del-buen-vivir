@@ -129,7 +129,10 @@ export default function FamilyQuestionsPage() {
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/familia/panel" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-emerald-800 shadow-sm"><ArrowLeft size={16}/> Volver a mi familia</Link>
-          <span className="inline-flex items-center gap-2 text-sm font-black"><Heart size={16} className="text-[#ff8066]" fill="currentColor"/> JUNTOS</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/familia/historias" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-rose-800 shadow-sm hover:bg-rose-50">📖 Nuestro libro de historias</Link>
+            <span className="inline-flex items-center gap-2 text-sm font-black"><Heart size={16} className="text-[#ff8066]" fill="currentColor"/> JUNTOS</span>
+          </div>
         </header>
 
         <section className="mt-7 rounded-[2rem] bg-[#DDF4E7] p-6 shadow-soft sm:p-9">
