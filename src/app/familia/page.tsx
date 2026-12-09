@@ -53,7 +53,7 @@ export default function FamilyPage() {
         const { data, error: authError } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { display_name: name.trim(), family_name: familyName.trim() } },
+          options: { data: { display_name: name.trim(), family_name: familyName.trim() }, emailRedirectTo: `${window.location.origin}/familia` },
         });
         if (authError) throw authError;
         if (!data.session || !data.user) {
