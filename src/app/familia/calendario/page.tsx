@@ -9,8 +9,9 @@ import { ArrowLeft, CalendarDays, Camera, Clock3, Heart, LoaderCircle, MapPin, P
 type EventRow = {
   id: string; title: string; description: string | null; starts_at: string; ends_at: string | null;
   all_day: boolean; created_by: string; location: string | null; packing_list: string[] | null;
-  photo_path: string | null; photo_url?: string | null; activities?: EventActivity[] | null;
+  photo_path: string | null; photo_url?: string | null; activities?: EventActivity[] | null; itinerary?: ItineraryItem[] | null;
 };
+type ItineraryItem = { id: string; date: string; time: string; title: string; location: string; notes: string };
 type EventActivity = { id: string; title: string; done: boolean; done_by?: string | null; done_at?: string | null };
 type Member = { id: string; display_name: string; avatar_emoji: string };
 const MAX_PHOTO_SIZE = 8 * 1024 * 1024;
@@ -33,6 +34,7 @@ export default function FamilyCalendarPage() {
   const [isParent, setIsParent] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
   const [activityActors, setActivityActors] = useState<Record<string, string>>({});
+  const [itinerary, setItinerary] = useState<ItineraryItem[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -61,7 +63,7 @@ export default function FamilyCalendarPage() {
     if (ownError || !own) { setError(ownError?.message || 'No encontramos tu perfil familiar.'); setLoading(false); return; }
     setFamilyId(own.family_id); setMemberId(own.id); setIsParent(own.role === 'parent');
     const [eventsResult, membersResult] = await Promise.all([
-      db.from('calendar_events').select('id,title,description,starts_at,ends_at,all_day,created_by,location,packing_list,photo_path,activities')
+      db.from('calendar_events').select('id,title,description,starts_at,ends_at,all_day,created_by,location,packing_list,photo_path,activities,itinerary')
         .eq('family_id', own.family_id).order('starts_at', { ascending: true }),
       db.from('family_members').select('id,display_name,avatar_emoji')
         .eq('family_id', own.family_id).eq('is_active', true).order('created_at', { ascending: true })
@@ -100,6 +102,7 @@ export default function FamilyCalendarPage() {
     setTitle(event.title); setDescription(event.description || '');
     setLocation(event.location || ''); setPackingText((event.packing_list || []).join('\n'));
     setActivityText((event.activities || []).map(item => item.title).join('\n'));
+    setItinerary(event.itinerary || []);
     setStartsAt(dateInputValue(new Date(event.starts_at)));
     setEndsAt(event.ends_at ? dateInputValue(new Date(event.ends_at)) : '');
     setAllDay(event.all_day); setPhoto(null); setRemoveExistingPhoto(false);
@@ -110,7 +113,7 @@ export default function FamilyCalendarPage() {
 
   function resetEventForm() {
     setEditingEventId(null); setTitle(''); setDescription(''); setLocation('');
-    setPackingText(''); setActivityText(''); setStartsAt(dateInputValue(new Date(Date.now() + 60 * 60 * 1000)));
+    setPackingText(''); setActivityText(''); setItinerary([]); setStartsAt(dateInputValue(new Date(Date.now() + 60 * 60 * 1000)));
     setEndsAt(''); setAllDay(false); setPhoto(null); setRemoveExistingPhoto(false);
     if (photoRef.current) photoRef.current.value = '';
   }
@@ -141,7 +144,7 @@ export default function FamilyCalendarPage() {
     const payload = {
       family_id: familyId, created_by: memberId, title: title.trim(),
       description: description.trim() || null, location: location.trim() || null,
-      packing_list: packingList, activities, photo_path: photoPath,
+      packing_list: packingList, activities, itinerary, photo_path: photoPath,
       starts_at: new Date(startsAt).toISOString(),
       ends_at: endsAt ? new Date(endsAt).toISOString() : null, all_day: allDay
     };
