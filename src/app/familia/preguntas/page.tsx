@@ -41,6 +41,56 @@ const starterQuestions: Question[] = [
   {id:'q28',category:'Gratitud',prompt:'¿Qué gesto de cariño nunca olvidas?'},
   {id:'q29',category:'Gratitud',prompt:'Di algo bonito que quizá no le dices suficiente a alguien de la familia.'},
   {id:'q30',category:'Gratitud',prompt:'¿Qué fue lo mejor de tu día de hoy?'},
+  {id:'q31',category:"Conocernos",prompt:"¿Qué te hace sentir escuchado y comprendido?"},
+  {id:'q32',category:"Conocernos",prompt:"¿Qué habilidad te gustaría compartir con los demás?"},
+  {id:'q33',category:"Conocernos",prompt:"¿Qué haces para recuperar el ánimo cuando estás cansado?"},
+  {id:'q34',category:"Conocernos",prompt:"¿Qué es algo que te gustaría intentar por primera vez?"},
+  {id:'q35',category:"Conocernos",prompt:"¿Qué cualidad de tu personalidad te gusta más?"},
+  {id:'q36',category:"Conocernos",prompt:"¿Qué te gustaría que hiciéramos cuando alguien necesita ayuda?"},
+  {id:'q37',category:"Conocernos",prompt:"¿Qué te hace sentir orgulloso de nuestra familia?"},
+  {id:'q38',category:"Conocernos",prompt:"¿Qué cosa te gustaría aprender de otro integrante?"},
+  {id:'q39',category:"Conocernos",prompt:"¿Qué te ayuda a tener confianza en ti mismo?"},
+  {id:'q40',category:"Conocernos",prompt:"¿Qué significa para ti pasar tiempo de calidad?"},
+  {id:'q41',category:"Recuerdos",prompt:"¿Cuál ha sido el paseo más divertido que hemos hecho?"},
+  {id:'q42',category:"Recuerdos",prompt:"¿Qué juego recuerdas de cuando eras más pequeño?"},
+  {id:'q43',category:"Recuerdos",prompt:"¿Qué celebración familiar te gustaría repetir?"},
+  {id:'q44',category:"Recuerdos",prompt:"¿Qué fotografía te hace sonreír cada vez que la ves?"},
+  {id:'q45',category:"Recuerdos",prompt:"¿Qué comida te recuerda a una persona especial?"},
+  {id:'q46',category:"Recuerdos",prompt:"¿Qué aventura familiar nos hizo trabajar en equipo?"},
+  {id:'q47',category:"Recuerdos",prompt:"¿Qué regalo sencillo recuerdas con cariño?"},
+  {id:'q48',category:"Recuerdos",prompt:"¿Qué momento cotidiano quisieras guardar para siempre?"},
+  {id:'q49',category:"Recuerdos",prompt:"¿Qué lugar que visitamos te sorprendió más?"},
+  {id:'q50',category:"Recuerdos",prompt:"¿Qué historia familiar te gusta escuchar una y otra vez?"},
+  {id:'q51',category:"Sueños",prompt:"¿Qué lugar de Colombia te gustaría conocer en familia?"},
+  {id:'q52',category:"Sueños",prompt:"¿Qué actividad nueva podríamos aprender todos juntos?"},
+  {id:'q53',category:"Sueños",prompt:"¿Qué proyecto familiar te gustaría hacer este año?"},
+  {id:'q54',category:"Sueños",prompt:"¿Cómo serían unas vacaciones perfectas para ti?"},
+  {id:'q55',category:"Sueños",prompt:"¿Qué te gustaría crear con tus propias manos?"},
+  {id:'q56',category:"Sueños",prompt:"¿Qué sueño de alguien de la familia quisieras ayudar a cumplir?"},
+  {id:'q57',category:"Sueños",prompt:"¿Qué meta pequeña te gustaría alcanzar este mes?"},
+  {id:'q58',category:"Sueños",prompt:"¿Qué aventura te gustaría vivir al aire libre?"},
+  {id:'q59',category:"Sueños",prompt:"¿Qué te gustaría enseñarles a otras personas?"},
+  {id:'q60',category:"Sueños",prompt:"¿Qué tradición nueva podríamos comenzar?"},
+  {id:'q61',category:"Diversión",prompt:"Si nuestra familia fuera un equipo de superhéroes, ¿qué poder tendría cada uno?"},
+  {id:'q62',category:"Diversión",prompt:"¿Qué nombre le pondrías a un restaurante familiar?"},
+  {id:'q63',category:"Diversión",prompt:"Si pudieras inventar un sabor de helado, ¿cuál sería?"},
+  {id:'q64',category:"Diversión",prompt:"¿Qué animal sería el mejor compañero para nuestras aventuras?"},
+  {id:'q65',category:"Diversión",prompt:"¿Qué concurso divertido podríamos organizar en casa?"},
+  {id:'q66',category:"Diversión",prompt:"Si pudiéramos viajar en el tiempo, ¿a dónde iríamos?"},
+  {id:'q67',category:"Diversión",prompt:"¿Qué baile inventarías para celebrar algo bueno?"},
+  {id:'q68',category:"Diversión",prompt:"¿Qué personaje de cuento invitarías a desayunar?"},
+  {id:'q69',category:"Diversión",prompt:"¿Qué juego inventarías para que todos podamos participar?"},
+  {id:'q70',category:"Diversión",prompt:"Si nuestra familia tuviera una mascota fantástica, ¿cómo sería?"},
+  {id:'q71',category:"Gratitud",prompt:"¿Qué cosa sencilla de hoy agradeces?"},
+  {id:'q72',category:"Gratitud",prompt:"¿Qué esfuerzo de alguien de la familia quisieras reconocer?"},
+  {id:'q73',category:"Gratitud",prompt:"¿Quién te enseñó algo importante y qué aprendiste?"},
+  {id:'q74',category:"Gratitud",prompt:"¿Qué gesto de cariño te alegra el día?"},
+  {id:'q75',category:"Gratitud",prompt:"¿Qué oportunidad agradeces tener?"},
+  {id:'q76',category:"Gratitud",prompt:"¿Qué es algo de nuestro hogar que valoras mucho?"},
+  {id:'q77',category:"Gratitud",prompt:"¿A quién te gustaría darle las gracias hoy?"},
+  {id:'q78',category:"Gratitud",prompt:"¿Qué momento difícil te dejó una enseñanza?"},
+  {id:'q79',category:"Gratitud",prompt:"¿Qué podemos hacer esta semana para ayudar a alguien?"},
+  {id:'q80',category:"Gratitud",prompt:"¿Qué es lo que más valoras de nuestra familia?"},
 ];
 
 const categories = ['Todas', 'Conocernos', 'Recuerdos', 'Sueños', 'Diversión', 'Gratitud'];
@@ -57,6 +107,7 @@ export default function FamilyQuestionsPage() {
   const [responseText,setResponseText] = useState('');
   const [category,setCategory] = useState('Todas');
   const [current,setCurrent] = useState<Question | null>(null);
+  const [usedQuestionIds,setUsedQuestionIds] = useState<string[]>([]);
   const [showForm,setShowForm] = useState(false);
   const [newPrompt,setNewPrompt] = useState('');
   const [newCategory,setNewCategory] = useState('Conocernos');
@@ -92,10 +143,16 @@ export default function FamilyQuestionsPage() {
 
   function drawQuestion(){
     if(!available.length)return;
-    const options=available.filter(q=>q.id!==current?.id);
-    const pool=options.length?options:available;
-    setCurrent(pool[Math.floor(Math.random()*pool.length)]);
-    setNotice('');setError('');
+    let pool=available.filter(q=>!usedQuestionIds.includes(q.id)&&q.id!==current?.id);
+    if(!pool.length){
+      setUsedQuestionIds([]);
+      pool=available.filter(q=>q.id!==current?.id);
+      setNotice('¡Han recorrido todas las preguntas de esta categoría! Comenzamos una nueva ronda.');
+    } else setNotice('');
+    const next=pool[Math.floor(Math.random()*pool.length)];
+    setCurrent(next);
+    setUsedQuestionIds(prev=>prev.includes(next.id)?prev:[...prev,next.id]);
+    setError('');
   }
 
   const currentResponses=useMemo(()=>current?savedResponses.filter(r=>r.question_key===current.id):[],[current,savedResponses]);
@@ -151,7 +208,7 @@ export default function FamilyQuestionsPage() {
             <Sparkles className="text-amber-500" size={25}/>
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            {categories.map(item=><button key={item} onClick={()=>{setCategory(item);setCurrent(null);}} className={`rounded-full px-4 py-2 text-sm font-bold transition ${category===item?'bg-[#075f49] text-white':'bg-[#f5f4ee] text-slate-600 hover:bg-emerald-50'}`}>{item}</button>)}
+            {categories.map(item=><button key={item} onClick={()=>{setCategory(item);setCurrent(null);setUsedQuestionIds([]);setNotice('');}} className={`rounded-full px-4 py-2 text-sm font-bold transition ${category===item?'bg-[#075f49] text-white':'bg-[#f5f4ee] text-slate-600 hover:bg-emerald-50'}`}>{item}</button>)}
           </div>
           <div className="mt-6 rounded-[1.75rem] bg-[#FFF4D2] px-6 py-10 text-center sm:px-10">
             {current ? <>
