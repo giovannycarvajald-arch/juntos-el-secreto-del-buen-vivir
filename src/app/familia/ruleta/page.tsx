@@ -108,9 +108,9 @@ export default function FamilyRoulettePage() {
               </div>
               <div className="absolute inset-1 rounded-full border-[9px] border-[#263238] shadow-[0_12px_30px_rgba(38,50,56,0.16)]" style={{ transform: `rotate(${rotation}deg)`, transition: spinning ? 'transform 4.3s cubic-bezier(0.12, 0.78, 0.12, 1)' : 'none', background: wheelBackground }}>
                 {activities.map((activity, i) => (
-                  <div key={activity.title} className="absolute left-1/2 top-1/2 flex w-[94px] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center sm:w-[112px]" style={{ transform: `translate(-50%, -50%) rotate(${i * 45 + 22.5}deg) translateY(-91px) rotate(-${i * 45 + 22.5}deg)` }}>
+                  <div key={activity.title} className="absolute left-1/2 top-1/2 flex w-[94px] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center sm:w-[112px]" style={{ transform: `translate(-50%, -50%) rotate(${i * 45 + 22.5}deg) translateY(clamp(-126px, -35vw, -104px)) rotate(-${i * 45 + 22.5}deg)` }}>
                     <span className="text-xl sm:text-2xl">{activity.emoji}</span>
-                    <span className="mt-0.5 text-[9px] font-black leading-tight text-[#263238] sm:text-[10px]">{activity.title}</span>
+                    <span className="mt-0.5 max-w-[72px] text-[8px] font-black leading-[1.05] text-[#263238] sm:max-w-[82px] sm:text-[9px]">{(['Baile congelado','Detective','Construcción','Abrazo','Cuento','Tesoro','Ayudantes','Gratitud'][i])}</span>
                   </div>
                 ))}
               </div>
