@@ -14,6 +14,34 @@ export default function FamilyPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  async function ensureFamily(supabase: ReturnType<typeof createClient>, user: { id: string; user_metadata?: { display_name?: string; family_name?: string } }) {
+    const { data: memberships, error: membershipError } = await supabase
+      .from('family_members')
+      .select('id')
+      .limit(1);
+    if (membershipError) throw membershipError;
+    if (memberships && memberships.length > 0) return false;
+
+    const { data: family, error: familyError } = await supabase
+      .from('families')
+      .insert({
+        name: (user.user_metadata?.family_name || 'Nuestra familia').trim(),
+        created_by: user.id,
+      })
+      .select('id')
+      .single();
+    if (familyError) throw familyError;
+
+    const displayName = (user.user_metadata?.display_name || 'Administrador').trim();
+    const { error: memberError } = await supabase
+      .from('family_members')
+      .update({ display_name: displayName })
+      .eq('auth_user_id', user.id)
+      .eq('family_id', family.id);
+    if (memberError) throw memberError;
+    return true;
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
@@ -25,24 +53,24 @@ export default function FamilyPage() {
         const { data, error: authError } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { display_name: name.trim() } },
+          options: { data: { display_name: name.trim(), family_name: familyName.trim() } },
         });
         if (authError) throw authError;
         if (!data.session || !data.user) {
-          setMessage('Tu cuenta fue creada. Revisa tu correo para confirmar el registro y luego vuelve aquí para iniciar sesión.');
+          setMessage('Tu cuenta fue creada. Revisa tu correo para confirmar el registro. Después vuelve aquí, entra en “Iniciar sesión” y usaremos los datos guardados para crear tu espacio familiar.');
           return;
         }
-        const { error: familyError } = await supabase.from('families').insert({
-          name: familyName.trim(),
-          created_by: data.user.id,
-        });
-        if (familyError) throw familyError;
-        setMessage('¡Cuenta y espacio familiar creados! Ya puedes iniciar sesión.');
+        await ensureFamily(supabase, data.user);
+        setMessage('¡Cuenta y espacio familiar creados! Ya puedes entrar a tu familia.');
         setMode('login');
       } else {
-        const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
         if (loginError) throw loginError;
-        setMessage('¡Sesión iniciada! El acceso está listo. En el siguiente paso construiremos el panel familiar.');
+        if (!data.user) throw new Error('No pudimos recuperar tu usuario. Intenta iniciar sesión nuevamente.');
+        const created = await ensureFamily(supabase, data.user);
+        setMessage(created
+          ? '¡Bienvenido! Tu espacio familiar fue creado correctamente.'
+          : '¡Sesión iniciada! Ya encontramos tu espacio familiar. En el siguiente paso construiremos el panel familiar.');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos completar la operación. Inténtalo de nuevo.');
