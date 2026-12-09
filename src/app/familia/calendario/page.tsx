@@ -11,7 +11,7 @@ type EventRow = {
   all_day: boolean; created_by: string; location: string | null; packing_list: string[] | null;
   photo_path: string | null; photo_url?: string | null; activities?: EventActivity[] | null;
 };
-type EventActivity = { id: string; title: string; done: boolean };
+type EventActivity = { id: string; title: string; done: boolean; done_by?: string | null; done_at?: string | null };
 type Member = { id: string; display_name: string; avatar_emoji: string };
 const MAX_PHOTO_SIZE = 8 * 1024 * 1024;
 
@@ -32,6 +32,7 @@ export default function FamilyCalendarPage() {
   const [memberId, setMemberId] = useState('');
   const [isParent, setIsParent] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
+  const [activityActors, setActivityActors] = useState<Record<string, string>>({});
   const [events, setEvents] = useState<EventRow[]>([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -131,7 +132,11 @@ export default function FamilyCalendarPage() {
       if (uploadError) { setError(uploadError.message); setSaving(false); return; }
     }
     const packingList = packingText.split('\n').map(item => item.trim()).filter(Boolean).slice(0, 40);
-    const activities = activityText.split('\n').map(item => item.trim()).filter(Boolean).slice(0, 40).map(title => ({ id: crypto.randomUUID(), title, done: false }));
+    const previousActivities = currentEvent?.activities || [];
+    const activities = activityText.split('\n').map(item => item.trim()).filter(Boolean).slice(0, 40).map(activityTitle => {
+      const previous = previousActivities.find(item => item.title.trim().toLocaleLowerCase() === activityTitle.toLocaleLowerCase());
+      return previous ? { ...previous, title: activityTitle } : { id: crypto.randomUUID(), title: activityTitle, done: false, done_by: null, done_at: null };
+    });
     if (removeExistingPhoto && !photo) photoPath = null;
     const payload = {
       family_id: familyId, created_by: memberId, title: title.trim(),
@@ -155,12 +160,28 @@ export default function FamilyCalendarPage() {
   }
 
   async function toggleActivity(event: EventRow, activityId: string) {
-    if (!isParent || saving) return;
-    const updated = (event.activities || []).map(item => item.id === activityId ? { ...item, done: !item.done } : item);
-    setSaving(true); setError('');
-    const { error: updateError } = await createClient().from('calendar_events').update({ activities: updated }).eq('id', event.id).eq('family_id', familyId);
-    if (updateError) setError(updateError.message);
-    else setEvents(prev => prev.map(item => item.id === event.id ? { ...item, activities: updated } : item));
+    if (saving) return;
+    const activity = (event.activities || []).find(item => item.id === activityId);
+    if (!activity) return;
+    const selectedMemberId = activityActors[activityId] || activity.done_by || memberId;
+    if (!selectedMemberId) return;
+    setSaving(true); setError(''); setNotice('');
+    const nextDone = !activity.done;
+    const { error: updateError } = await createClient().rpc('set_calendar_activity_status', {
+      p_event_id: event.id,
+      p_activity_id: activityId,
+      p_done: nextDone,
+      p_member_id: selectedMemberId
+    });
+    if (updateError) {
+      setError(updateError.message);
+    } else {
+      const updated = (event.activities || []).map(item => item.id === activityId
+        ? { ...item, done: nextDone, done_by: nextDone ? selectedMemberId : null, done_at: nextDone ? new Date().toISOString() : null }
+        : item);
+      setEvents(prev => prev.map(item => item.id === event.id ? { ...item, activities: updated } : item));
+      setNotice(nextDone ? '¡Actividad marcada como realizada!' : 'La actividad volvió a quedar pendiente.');
+    }
     setSaving(false);
   }
 
@@ -215,7 +236,7 @@ export default function FamilyCalendarPage() {
 
         <section className="mt-8">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div><p className="text-xs font-black uppercase tracking-[.16em] text-[#ff8066]">Nuestros planes</p><h2 className="mt-1 text-2xl font-black sm:text-3xl">Momentos en el calendario</h2><p className="mt-1 text-sm text-slate-500">Todos los integrantes pueden consultar los eventos; el adulto puede organizarlos.</p></div>
+            <div><p className="text-xs font-black uppercase tracking-[.16em] text-[#ff8066]">Nuestros planes</p><h2 className="mt-1 text-2xl font-black sm:text-3xl">Momentos en el calendario</h2><p className="mt-1 text-sm text-slate-500">Todos pueden participar y marcar quién realizó cada actividad; el adulto organiza los planes.</p></div>
             {isParent && <button onClick={() => { setShowForm(v => !v); setError(''); setNotice(''); }} className="inline-flex items-center gap-2 rounded-full bg-[#263238] px-5 py-3 text-sm font-bold text-white"><Plus size={17}/>{showForm ? 'Cerrar' : 'Agregar evento'}</button>}
           </div>
 
@@ -252,7 +273,23 @@ export default function FamilyCalendarPage() {
                   <div className="flex min-w-0 gap-4"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#FFF0C2] text-2xl">📅</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-black">{event.title}</h3><span className={`rounded-full px-3 py-1 text-[11px] font-bold ${isPast ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-800'}`}>{isPast ? 'Realizado' : 'Próximo'}</span>{event.all_day && <span className="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900">Todo el día</span>}</div><p className="mt-2 flex items-center gap-2 text-sm font-semibold text-emerald-800"><Clock3 size={15}/>{localDateTime(event.starts_at)}{event.ends_at && ` – ${new Date(event.ends_at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`}</p>{event.description && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{event.description}</p>}
                     {event.location && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-emerald-800 underline underline-offset-4"><MapPin size={15}/>{event.location}<ExternalLink size={13}/></a>}
                     {items.length > 0 && <div className="mt-4 rounded-2xl bg-[#F3FBF6] p-4"><h4 className="flex items-center gap-2 text-sm font-black"><ListChecks size={16}/> Cosas por llevar ({items.length})</h4><ul className="mt-2 grid gap-2 sm:grid-cols-2">{items.map((item,index) => <li key={index} className="flex items-start gap-2 text-sm text-slate-700"><span className="mt-0.5 text-emerald-700">•</span>{item}</li>)}</ul></div>}
-                    {(event.activities || []).length > 0 && <div className="mt-4 rounded-2xl bg-[#FFF9E9] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="flex items-center gap-2 text-sm font-black"><ListChecks size={16}/> Actividades del viaje</h4><span className="text-xs font-bold text-emerald-800">{(event.activities || []).filter(item => item.done).length} de {(event.activities || []).length} realizadas</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{width: `${((event.activities || []).filter(item => item.done).length / (event.activities || []).length) * 100}%`}}/></div><ul className="mt-3 grid gap-2">{(event.activities || []).map(activity => <li key={activity.id}><label className={`flex cursor-pointer items-start gap-3 rounded-xl bg-white/80 px-3 py-2.5 text-sm ${activity.done ? 'text-slate-400 line-through' : 'text-slate-700'}`}><input type="checkbox" checked={activity.done} disabled={!isParent || saving} onChange={() => void toggleActivity(event, activity.id)} className="mt-0.5 h-4 w-4 accent-emerald-700"/>{activity.title}</label></li>)}</ul></div>}
+                    {(event.activities || []).length > 0 && <div className="mt-4 rounded-2xl bg-[#FFF9E9] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="flex items-center gap-2 text-sm font-black"><ListChecks size={16}/> Actividades del viaje</h4><span className="text-xs font-bold text-emerald-800">{(event.activities || []).filter(item => item.done).length} de {(event.activities || []).length} realizadas</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{width: `${((event.activities || []).filter(item => item.done).length / (event.activities || []).length) * 100}%`}}/></div><ul className="mt-3 grid gap-2">{(event.activities || []).map(activity => {
+                      const completedBy = members.find(member => member.id === activity.done_by);
+                      return <li key={activity.id} className="rounded-xl bg-white/85 px-3 py-3">
+                        <div className="flex items-start gap-3">
+                          <input type="checkbox" checked={activity.done} disabled={saving} onChange={() => void toggleActivity(event, activity.id)} aria-label={`Marcar ${activity.title} como realizada`} className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-700"/>
+                          <div className="min-w-0 flex-1">
+                            <p className={`text-sm font-medium ${activity.done ? 'text-slate-400 line-through' : 'text-slate-700'}`}>{activity.title}</p>
+                            {activity.done ? <p className="mt-1 text-xs font-semibold text-emerald-800">✓ Realizada por {completedBy ? `${completedBy.avatar_emoji} ${completedBy.display_name}` : 'un integrante'}{activity.done_at ? ` · ${new Date(activity.done_at).toLocaleDateString('es-CO')}` : ''}</p> :
+                              <label className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">¿Quién la realizó?
+                                <select value={activityActors[activity.id] || memberId} onChange={e => setActivityActors(prev => ({ ...prev, [activity.id]: e.target.value }))} className="max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700">
+                                  {members.filter(member => isParent || member.id === memberId).map(member => <option key={member.id} value={member.id}>{member.avatar_emoji} {member.display_name}</option>)}
+                                </select>
+                              </label>}
+                          </div>
+                        </div>
+                      </li>;
+                    })}</ul></div>}
                     <p className="mt-3 text-xs text-slate-400">{creator ? `Agregado por ${creator.avatar_emoji} ${creator.display_name}` : 'Evento familiar'}</p>
                   </div></div>
                   {isParent && <div className="flex shrink-0 gap-2"><button onClick={() => startEditing(event)} disabled={saving} aria-label="Editar evento" className="rounded-full border border-emerald-200 p-3 text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">✎</button><button onClick={() => void deleteEvent(event)} disabled={saving} aria-label="Eliminar evento" className="rounded-full border border-slate-200 p-3 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"><Trash2 size={17}/></button></div>}
