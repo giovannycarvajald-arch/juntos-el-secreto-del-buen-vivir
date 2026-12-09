@@ -1,10 +1,12 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 
 export default function FamilyPage() {
+  const router = useRouter();
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
   const [name, setName] = useState('');
   const [familyName, setFamilyName] = useState('Nuestra familia');
@@ -63,14 +65,15 @@ export default function FamilyPage() {
           return;
         }
         await ensureFamily(supabase, data.user);
-        setMessage('¡Cuenta y espacio familiar creados! Ya puedes entrar a tu familia.');
-        setMode('login');
+        router.replace('/familia/panel');
+        router.refresh();
       } else {
         const { data, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
         if (loginError) throw loginError;
         if (!data.user) throw new Error('No pudimos recuperar tu usuario. Intenta iniciar sesión nuevamente.');
         await ensureFamily(supabase, data.user);
-        setMessage('¡Bienvenido! Tu espacio familiar está listo. En el siguiente paso construiremos el panel familiar.');
+        router.replace('/familia/panel');
+        router.refresh();
       }
     } catch (err) {
       const detail = err && typeof err === 'object'
