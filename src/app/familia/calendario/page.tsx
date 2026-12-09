@@ -9,8 +9,9 @@ import { ArrowLeft, CalendarDays, Camera, Clock3, Heart, LoaderCircle, MapPin, P
 type EventRow = {
   id: string; title: string; description: string | null; starts_at: string; ends_at: string | null;
   all_day: boolean; created_by: string; location: string | null; packing_list: string[] | null;
-  photo_path: string | null; photo_url?: string | null;
+  photo_path: string | null; photo_url?: string | null; activities?: EventActivity[] | null;
 };
+type EventActivity = { id: string; title: string; done: boolean };
 type Member = { id: string; display_name: string; avatar_emoji: string };
 const MAX_PHOTO_SIZE = 8 * 1024 * 1024;
 
@@ -36,6 +37,7 @@ export default function FamilyCalendarPage() {
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
   const [packingText, setPackingText] = useState('');
+  const [activityText, setActivityText] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState('');
   const [startsAt, setStartsAt] = useState(dateInputValue(new Date(Date.now() + 60 * 60 * 1000)));
@@ -58,7 +60,7 @@ export default function FamilyCalendarPage() {
     if (ownError || !own) { setError(ownError?.message || 'No encontramos tu perfil familiar.'); setLoading(false); return; }
     setFamilyId(own.family_id); setMemberId(own.id); setIsParent(own.role === 'parent');
     const [eventsResult, membersResult] = await Promise.all([
-      db.from('calendar_events').select('id,title,description,starts_at,ends_at,all_day,created_by,location,packing_list,photo_path')
+      db.from('calendar_events').select('id,title,description,starts_at,ends_at,all_day,created_by,location,packing_list,photo_path,activities')
         .eq('family_id', own.family_id).order('starts_at', { ascending: true }),
       db.from('family_members').select('id,display_name,avatar_emoji')
         .eq('family_id', own.family_id).eq('is_active', true).order('created_at', { ascending: true })
@@ -96,6 +98,7 @@ export default function FamilyCalendarPage() {
     setEditingEventId(event.id);
     setTitle(event.title); setDescription(event.description || '');
     setLocation(event.location || ''); setPackingText((event.packing_list || []).join('\n'));
+    setActivityText((event.activities || []).map(item => item.title).join('\n'));
     setStartsAt(dateInputValue(new Date(event.starts_at)));
     setEndsAt(event.ends_at ? dateInputValue(new Date(event.ends_at)) : '');
     setAllDay(event.all_day); setPhoto(null); setRemoveExistingPhoto(false);
@@ -106,7 +109,7 @@ export default function FamilyCalendarPage() {
 
   function resetEventForm() {
     setEditingEventId(null); setTitle(''); setDescription(''); setLocation('');
-    setPackingText(''); setStartsAt(dateInputValue(new Date(Date.now() + 60 * 60 * 1000)));
+    setPackingText(''); setActivityText(''); setStartsAt(dateInputValue(new Date(Date.now() + 60 * 60 * 1000)));
     setEndsAt(''); setAllDay(false); setPhoto(null); setRemoveExistingPhoto(false);
     if (photoRef.current) photoRef.current.value = '';
   }
@@ -128,11 +131,12 @@ export default function FamilyCalendarPage() {
       if (uploadError) { setError(uploadError.message); setSaving(false); return; }
     }
     const packingList = packingText.split('\n').map(item => item.trim()).filter(Boolean).slice(0, 40);
+    const activities = activityText.split('\n').map(item => item.trim()).filter(Boolean).slice(0, 40).map(title => ({ id: crypto.randomUUID(), title, done: false }));
     if (removeExistingPhoto && !photo) photoPath = null;
     const payload = {
       family_id: familyId, created_by: memberId, title: title.trim(),
       description: description.trim() || null, location: location.trim() || null,
-      packing_list: packingList, photo_path: photoPath,
+      packing_list: packingList, activities, photo_path: photoPath,
       starts_at: new Date(startsAt).toISOString(),
       ends_at: endsAt ? new Date(endsAt).toISOString() : null, all_day: allDay
     };
@@ -148,6 +152,16 @@ export default function FamilyCalendarPage() {
     }
     resetEventForm();
     setShowForm(false); setNotice(editingEventId ? '¡Evento actualizado correctamente!' : '¡Evento agregado al calendario familiar!'); setSaving(false); await load();
+  }
+
+  async function toggleActivity(event: EventRow, activityId: string) {
+    if (!isParent || saving) return;
+    const updated = (event.activities || []).map(item => item.id === activityId ? { ...item, done: !item.done } : item);
+    setSaving(true); setError('');
+    const { error: updateError } = await createClient().from('calendar_events').update({ activities: updated }).eq('id', event.id).eq('family_id', familyId);
+    if (updateError) setError(updateError.message);
+    else setEvents(prev => prev.map(item => item.id === event.id ? { ...item, activities: updated } : item));
+    setSaving(false);
   }
 
   async function deleteEvent(event: EventRow) {
@@ -216,6 +230,7 @@ export default function FamilyCalendarPage() {
             </div>
             <label className="mt-4 flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={allDay} onChange={e => setAllDay(e.target.checked)} className="h-4 w-4 accent-emerald-700"/> Es un evento de todo el día</label>
             <label className="mt-5 block text-sm font-bold"><span className="inline-flex items-center gap-2"><ListChecks size={17}/> Lista de cosas por llevar</span><span className="mt-1 block font-normal text-slate-500">Escribe un elemento por línea. Por ejemplo: bloqueador, toallas, documentos…</span><textarea rows={4} maxLength={2500} value={packingText} onChange={e => setPackingText(e.target.value)} placeholder={'Bloqueador solar\nToallas y ropa de playa\nDocumentos\nAgua y meriendas'} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-emerald-600"/></label>
+            <label className="mt-5 block text-sm font-bold"><span className="inline-flex items-center gap-2"><ListChecks size={17}/> Actividades que queremos hacer</span><span className="mt-1 block font-normal text-slate-500">Escribe una actividad por línea. Después podrán marcar cada una como realizada.</span><textarea rows={4} maxLength={2500} value={activityText} onChange={e => setActivityText(e.target.value)} placeholder={"Visitar el Golfo de Morrosquillo\nConocer el archipiélago de San Bernardo\nDisfrutar un día de playa"} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-emerald-600"/></label>
             <div className="mt-5"><p className="inline-flex items-center gap-2 text-sm font-bold"><Camera size={17}/> Fotografía del plan (opcional)</p>
               {editingEventId && events.find(item => item.id === editingEventId)?.photo_url && !removeExistingPhoto && !photo && <div className="mt-3"><img src={events.find(item => item.id === editingEventId)?.photo_url || ''} alt="Fotografía actual del evento" className="max-h-56 rounded-2xl object-cover"/><button type="button" onClick={() => setRemoveExistingPhoto(true)} className="mt-2 rounded-full bg-red-50 px-4 py-2 text-xs font-bold text-red-700">Quitar fotografía actual</button></div>}
               {editingEventId && removeExistingPhoto && <p className="mt-2 text-xs font-semibold text-amber-700">La fotografía actual se quitará al guardar.</p>}<input ref={photoRef} type="file" accept="image/*" onChange={e => choosePhoto(e.target.files?.[0])} className="mt-2 block w-full text-sm text-slate-600 file:mr-3 file:rounded-full file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:font-bold file:text-emerald-800"/>{photoPreview && <div className="relative mt-3 w-fit"><img src={photoPreview} alt="Vista previa del evento" className="max-h-56 max-w-full rounded-2xl object-cover"/><button type="button" onClick={() => { setPhoto(null); if (photoRef.current) photoRef.current.value = ''; }} aria-label="Quitar fotografía" className="absolute right-2 top-2 rounded-full bg-white p-2 shadow"><X size={16}/></button></div>}<p className="mt-2 text-xs text-slate-400">Imagen de máximo 8 MB. Se almacenará de forma privada para la familia.</p></div>
@@ -237,6 +252,7 @@ export default function FamilyCalendarPage() {
                   <div className="flex min-w-0 gap-4"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#FFF0C2] text-2xl">📅</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-black">{event.title}</h3><span className={`rounded-full px-3 py-1 text-[11px] font-bold ${isPast ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-800'}`}>{isPast ? 'Realizado' : 'Próximo'}</span>{event.all_day && <span className="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900">Todo el día</span>}</div><p className="mt-2 flex items-center gap-2 text-sm font-semibold text-emerald-800"><Clock3 size={15}/>{localDateTime(event.starts_at)}{event.ends_at && ` – ${new Date(event.ends_at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`}</p>{event.description && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{event.description}</p>}
                     {event.location && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-emerald-800 underline underline-offset-4"><MapPin size={15}/>{event.location}<ExternalLink size={13}/></a>}
                     {items.length > 0 && <div className="mt-4 rounded-2xl bg-[#F3FBF6] p-4"><h4 className="flex items-center gap-2 text-sm font-black"><ListChecks size={16}/> Cosas por llevar ({items.length})</h4><ul className="mt-2 grid gap-2 sm:grid-cols-2">{items.map((item,index) => <li key={index} className="flex items-start gap-2 text-sm text-slate-700"><span className="mt-0.5 text-emerald-700">•</span>{item}</li>)}</ul></div>}
+                    {(event.activities || []).length > 0 && <div className="mt-4 rounded-2xl bg-[#FFF9E9] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="flex items-center gap-2 text-sm font-black"><ListChecks size={16}/> Actividades del viaje</h4><span className="text-xs font-bold text-emerald-800">{(event.activities || []).filter(item => item.done).length} de {(event.activities || []).length} realizadas</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{width: `${((event.activities || []).filter(item => item.done).length / (event.activities || []).length) * 100}%`}}/></div><ul className="mt-3 grid gap-2">{(event.activities || []).map(activity => <li key={activity.id}><label className={`flex cursor-pointer items-start gap-3 rounded-xl bg-white/80 px-3 py-2.5 text-sm ${activity.done ? 'text-slate-400 line-through' : 'text-slate-700'}`}><input type="checkbox" checked={activity.done} disabled={!isParent || saving} onChange={() => void toggleActivity(event, activity.id)} className="mt-0.5 h-4 w-4 accent-emerald-700"/>{activity.title}</label></li>)}</ul></div>}
                     <p className="mt-3 text-xs text-slate-400">{creator ? `Agregado por ${creator.avatar_emoji} ${creator.display_name}` : 'Evento familiar'}</p>
                   </div></div>
                   {isParent && <div className="flex shrink-0 gap-2"><button onClick={() => startEditing(event)} disabled={saving} aria-label="Editar evento" className="rounded-full border border-emerald-200 p-3 text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">✎</button><button onClick={() => void deleteEvent(event)} disabled={saving} aria-label="Eliminar evento" className="rounded-full border border-slate-200 p-3 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"><Trash2 size={17}/></button></div>}
