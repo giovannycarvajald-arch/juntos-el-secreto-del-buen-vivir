@@ -158,6 +158,12 @@ export default function FamilyDashboardPage() {
             <p className="mt-1 text-sm leading-6 text-slate-600">Dejen que el azar elija una actividad sorpresa para compartir juntos.</p>
             <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-800">Girar la ruleta <span aria-hidden="true">→</span></span>
           </Link>
+          <Link href="/familia/recuerdos" className="group rounded-3xl bg-[#FFF0C2] p-6 shadow-soft transition hover:-translate-y-0.5 hover:shadow-lg">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl">📸</span>
+            <h2 className="mt-4 text-xl font-black">Álbum de recuerdos</h2>
+            <p className="mt-1 text-sm leading-6 text-amber-950/80">Guarden fotos, historias y momentos especiales de nuestra familia.</p>
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-amber-900">Ver recuerdos <span aria-hidden="true">→</span></span>
+          </Link>
           <div className="rounded-3xl bg-white p-6 shadow-soft">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#DDF4E7] text-2xl">🏆</span>
             <h2 className="mt-4 text-xl font-black">Puntos y logros</h2>
