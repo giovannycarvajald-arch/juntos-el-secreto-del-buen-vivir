@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft, Heart, LoaderCircle, MessageCircleHeart, Plus, Shuffle, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Heart, LoaderCircle, MessageCircleHeart, Plus, Shuffle, Sparkles } from 'lucide-react';
 
 type Question = { id: string; prompt: string; category: string; custom?: boolean };
 
