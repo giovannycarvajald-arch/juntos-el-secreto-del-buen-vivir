@@ -24,10 +24,12 @@ const activities: Activity[] = [
   { title: 'Búsqueda del tesoro', description: 'Escondan un objeto y den pistas para que los demás lo encuentren.', category: 'Creatividad', minutes: 15, points: 20, emoji: '🗺️' },
   { title: 'Ayudantes por un día', description: 'Elijan una pequeña tarea del hogar y complétenla juntos como equipo.', category: 'Hogar', minutes: 15, points: 15, emoji: '🏡' },
   { title: 'Ronda de gratitud', description: 'Por turnos, cada integrante dice algo bonito que agradece de otro miembro de la familia.', category: 'Amabilidad', minutes: 10, points: 15, emoji: '💛' },
+  { title: 'Foto para el álbum familiar', description: 'Tómense una fotografía juntos, entren al Álbum de recuerdos de JUNTOS y guárdenla con un título y una pequeña historia de ese momento.', category: 'Recuerdos', minutes: 10, points: 20, emoji: '📸' },
 ];
 
-const wheelColors = ['#F8C66D', '#F58C79', '#B9DCC8', '#A9C8E8', '#E9C5E9', '#F5D98A', '#A8D8CB', '#F3B9A8'];
-const wheelBackground = `conic-gradient(${activities.map((_, i) => `${wheelColors[i]} ${i * 45}deg ${(i + 1) * 45}deg`).join(', ')})`;
+const wheelColors = ['#F8C66D', '#F58C79', '#B9DCC8', '#A9C8E8', '#E9C5E9', '#F5D98A', '#A8D8CB', '#F3B9A8', '#F6C6A8'];
+const wheelSegment = 360 / activities.length;
+const wheelBackground = `conic-gradient(${activities.map((_, i) => `${wheelColors[i]} ${i * wheelSegment}deg ${(i + 1) * wheelSegment}deg`).join(', ')})`;
 
 function todayLocal() {
   const d = new Date();
@@ -52,7 +54,7 @@ export default function FamilyRoulettePage() {
     setError('');
     setSelected(null);
     const index = Math.floor(Math.random() * activities.length);
-    const target = index * 45 + 22.5;
+    const target = index * wheelSegment + wheelSegment / 2;
     const extra = (360 - ((target + rotation) % 360) + 360) % 360;
     const nextRotation = rotation + 360 * 6 + extra;
     setSpinning(true);
@@ -108,9 +110,9 @@ export default function FamilyRoulettePage() {
               </div>
               <div className="absolute inset-1 rounded-full border-[9px] border-[#263238] shadow-[0_12px_30px_rgba(38,50,56,0.16)]" style={{ transform: `rotate(${rotation}deg)`, transition: spinning ? 'transform 4.3s cubic-bezier(0.12, 0.78, 0.12, 1)' : 'none', background: wheelBackground }}>
                 {activities.map((activity, i) => (
-                  <div key={activity.title} className="absolute left-1/2 top-1/2 flex w-[94px] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center sm:w-[112px]" style={{ transform: `translate(-50%, -50%) rotate(${i * 45 + 22.5}deg) translateY(clamp(-126px, -35vw, -104px)) rotate(-${i * 45 + 22.5}deg)` }}>
+                  <div key={activity.title} className="absolute left-1/2 top-1/2 flex w-[94px] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center sm:w-[112px]" style={{ transform: `translate(-50%, -50%) rotate(${i * wheelSegment + wheelSegment / 2}deg) translateY(clamp(-126px, -35vw, -104px)) rotate(-${i * wheelSegment + wheelSegment / 2}deg)` }}>
                     <span className="text-xl sm:text-2xl">{activity.emoji}</span>
-                    <span className="mt-0.5 max-w-[72px] text-[8px] font-black leading-[1.05] text-[#263238] sm:max-w-[82px] sm:text-[9px]">{(['Baile congelado','Detective','Construcción','Abrazo','Cuento','Tesoro','Ayudantes','Gratitud'][i])}</span>
+                    <span className="mt-0.5 max-w-[72px] text-[8px] font-black leading-[1.05] text-[#263238] sm:max-w-[82px] sm:text-[9px]">{(['Baile congelado','Detective','Construcción','Abrazo','Cuento','Tesoro','Ayudantes','Gratitud','Foto familiar'][i])}</span>
                   </div>
                 ))}
               </div>
