@@ -1,0 +1,84 @@
+'use client';
+
+import { FormEvent, useState } from 'react';
+import Link from 'next/link';
+import { createClient } from '@/lib/supabase/client';
+
+export default function FamilyPage() {
+  const [mode, setMode] = useState<'signup' | 'login'>('signup');
+  const [name, setName] = useState('');
+  const [familyName, setFamilyName] = useState('Nuestra familia');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    setLoading(true);
+    try {
+      const supabase = createClient();
+      if (mode === 'signup') {
+        const { data, error: authError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { display_name: name.trim() } },
+        });
+        if (authError) throw authError;
+        if (!data.session || !data.user) {
+          setMessage('Tu cuenta fue creada. Revisa tu correo para confirmar el registro y luego vuelve aquí para iniciar sesión.');
+          return;
+        }
+        const { error: familyError } = await supabase.from('families').insert({
+          name: familyName.trim(),
+          created_by: data.user.id,
+        });
+        if (familyError) throw familyError;
+        setMessage('¡Cuenta y espacio familiar creados! Ya puedes iniciar sesión.');
+        setMode('login');
+      } else {
+        const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
+        if (loginError) throw loginError;
+        setMessage('¡Sesión iniciada! El acceso está listo. En el siguiente paso construiremos el panel familiar.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos completar la operación. Inténtalo de nuevo.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#fff9f0] px-4 py-10 text-[#263238]">
+      <div className="mx-auto max-w-xl">
+        <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-emerald-800 hover:underline">← Volver a JUNTOS</Link>
+        <section className="mt-6 rounded-[2rem] bg-white p-6 shadow-soft sm:p-9">
+          <div className="mb-6 text-center">
+            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#ff826f] text-2xl text-white">♥</div>
+            <h1 className="mt-4 text-3xl font-black">Espacio familiar</h1>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Un lugar privado para organizar retos, recuerdos y momentos en familia.</p>
+          </div>
+          <div className="mb-6 grid grid-cols-2 rounded-full bg-emerald-50 p-1">
+            <button type="button" onClick={() => {setMode('signup');setError('');setMessage('');}} className={`rounded-full px-3 py-2 text-sm font-bold ${mode === 'signup' ? 'bg-white text-emerald-800 shadow' : 'text-slate-500'}`}>Crear cuenta</button>
+            <button type="button" onClick={() => {setMode('login');setError('');setMessage('');}} className={`rounded-full px-3 py-2 text-sm font-bold ${mode === 'login' ? 'bg-white text-emerald-800 shadow' : 'text-slate-500'}`}>Iniciar sesión</button>
+          </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === 'signup' && <>
+              <label className="block text-sm font-semibold">Tu nombre<input required value={name} onChange={e=>setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-600" placeholder="Nombre del adulto responsable"/></label>
+              <label className="block text-sm font-semibold">Nombre de la familia<input required maxLength={80} value={familyName} onChange={e=>setFamilyName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-600" placeholder="Ej. Familia Carvajal"/></label>
+            </>}
+            <label className="block text-sm font-semibold">Correo electrónico<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-600" placeholder="tu@correo.com"/></label>
+            <label className="block text-sm font-semibold">Contraseña<input required type="password" minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e=>setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-600" placeholder="Mínimo 8 caracteres"/></label>
+            {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+            {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
+            <button disabled={loading} type="submit" className="w-full rounded-full bg-[#263238] px-5 py-3 font-bold text-white transition hover:bg-emerald-800 disabled:opacity-60">{loading ? 'Un momento…' : mode === 'signup' ? 'Crear mi espacio familiar' : 'Entrar a mi familia'}</button>
+          </form>
+          <p className="mt-5 text-center text-xs leading-5 text-slate-500">Al crear una cuenta, el adulto responsable será el administrador inicial del espacio familiar.</p>
+        </section>
+      </div>
+    </main>
+  );
+}
