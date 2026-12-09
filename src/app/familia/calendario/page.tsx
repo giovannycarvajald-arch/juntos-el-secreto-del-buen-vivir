@@ -9,13 +9,14 @@ import { ArrowLeft, CalendarDays, Camera, Clock3, Heart, LoaderCircle, MapPin, P
 type EventRow = {
   id: string; title: string; description: string | null; starts_at: string; ends_at: string | null;
   all_day: boolean; created_by: string; location: string | null; packing_list: string[] | null;
-  photo_path: string | null; photo_url?: string | null; activities?: EventActivity[] | null; itinerary?: ItineraryItem[] | null; budget_items?: BudgetItem[] | null;
+  photo_path: string | null; photo_url?: string | null; gallery_photos?: string[] | null; gallery_photo_urls?: { path: string; url: string }[]; activities?: EventActivity[] | null; itinerary?: ItineraryItem[] | null; budget_items?: BudgetItem[] | null;
 };
 type ItineraryItem = { id: string; date: string; time: string; title: string; location: string; notes: string };
 type EventActivity = { id: string; title: string; done: boolean; done_by?: string | null; done_at?: string | null };
 type BudgetItem = { id: string; title: string; category: string; amount: number; paid_by: string | null };
 type Member = { id: string; display_name: string; avatar_emoji: string };
 const MAX_PHOTO_SIZE = 8 * 1024 * 1024;
+const MAX_EVENT_GALLERY_PHOTOS = 30;
 
 function localDateTime(value: string) {
   return new Date(value).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' });
@@ -65,7 +66,7 @@ export default function FamilyCalendarPage() {
     if (ownError || !own) { setError(ownError?.message || 'No encontramos tu perfil familiar.'); setLoading(false); return; }
     setFamilyId(own.family_id); setMemberId(own.id); setIsParent(own.role === 'parent');
     const [eventsResult, membersResult] = await Promise.all([
-      db.from('calendar_events').select('id,title,description,starts_at,ends_at,all_day,created_by,location,packing_list,photo_path,activities,itinerary,budget_items')
+      db.from('calendar_events').select('id,title,description,starts_at,ends_at,all_day,created_by,location,packing_list,photo_path,gallery_photos,activities,itinerary,budget_items')
         .eq('family_id', own.family_id).order('starts_at', { ascending: true }),
       db.from('family_members').select('id,display_name,avatar_emoji')
         .eq('family_id', own.family_id).eq('is_active', true).order('created_at', { ascending: true })
@@ -76,9 +77,14 @@ export default function FamilyCalendarPage() {
     }
     const rows = (eventsResult.data || []) as EventRow[];
     const withUrls = await Promise.all(rows.map(async event => {
-      if (!event.photo_path) return { ...event, photo_url: null };
-      const { data } = await db.storage.from('family-memories').createSignedUrl(event.photo_path, 60 * 60);
-      return { ...event, photo_url: data?.signedUrl || null };
+      const [cover, gallery] = await Promise.all([
+        event.photo_path ? db.storage.from('family-memories').createSignedUrl(event.photo_path, 60 * 60) : Promise.resolve({ data: null }),
+        Promise.all((event.gallery_photos || []).map(async path => {
+          const { data } = await db.storage.from('family-memories').createSignedUrl(path, 60 * 60);
+          return data?.signedUrl ? { path, url: data.signedUrl } : null;
+        }))
+      ]);
+      return { ...event, photo_url: cover.data?.signedUrl || null, gallery_photo_urls: gallery.filter(item => item !== null) as { path: string; url: string }[] };
     }));
     setEvents(withUrls); setMembers((membersResult.data || []) as Member[]); setLoading(false);
   }, [router]);
@@ -190,6 +196,40 @@ export default function FamilyCalendarPage() {
     setSaving(false);
   }
 
+  async function uploadEventGallery(event: EventRow, files: FileList | null) {
+    if (!files?.length || !isParent || saving) return;
+    const selected = Array.from(files);
+    const current = event.gallery_photos || [];
+    if (current.length + selected.length > MAX_EVENT_GALLERY_PHOTOS) { setError('Cada evento puede tener máximo 30 fotografías.'); return; }
+    if (selected.some(file => !file.type.startsWith('image/') || file.size > MAX_PHOTO_SIZE)) { setError('Cada archivo debe ser una imagen de máximo 8 MB.'); return; }
+    setSaving(true); setError(''); setNotice('');
+    const db = createClient(); const uploaded: string[] = [];
+    for (const file of selected) {
+      const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const path = familyId + '/calendar-gallery/' + event.id + '/' + crypto.randomUUID() + '.' + ext;
+      const { error: uploadError } = await db.storage.from('family-memories').upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) { if (uploaded.length) await db.storage.from('family-memories').remove(uploaded); setError(uploadError.message); setSaving(false); return; }
+      uploaded.push(path);
+    }
+    const nextPaths = [...current, ...uploaded];
+    const { error: updateError } = await db.from('calendar_events').update({ gallery_photos: nextPaths }).eq('id', event.id).eq('family_id', familyId);
+    if (updateError) { await db.storage.from('family-memories').remove(uploaded); setError(updateError.message); setSaving(false); return; }
+    const signed = await Promise.all(nextPaths.map(async path => { const { data } = await db.storage.from('family-memories').createSignedUrl(path, 60 * 60); return data?.signedUrl ? { path, url: data.signedUrl } : null; }));
+    setEvents(prev => prev.map(item => item.id === event.id ? { ...item, gallery_photos: nextPaths, gallery_photo_urls: signed.filter(item => item !== null) as { path: string; url: string }[] } : item));
+    setNotice(uploaded.length + ' fotografía(s) agregada(s) a la galería de ' + event.title + '!'); setSaving(false);
+  }
+
+  async function removeGalleryPhoto(event: EventRow, path: string) {
+    if (!isParent || saving || !window.confirm('¿Quieres quitar esta fotografía de la galería del evento?')) return;
+    setSaving(true); setError(''); setNotice('');
+    const nextPaths = (event.gallery_photos || []).filter(item => item !== path); const db = createClient();
+    const { error: updateError } = await db.from('calendar_events').update({ gallery_photos: nextPaths }).eq('id', event.id).eq('family_id', familyId);
+    if (updateError) { setError(updateError.message); setSaving(false); return; }
+    await db.storage.from('family-memories').remove([path]);
+    setEvents(prev => prev.map(item => item.id === event.id ? { ...item, gallery_photos: nextPaths, gallery_photo_urls: (item.gallery_photo_urls || []).filter(photo => photo.path !== path) } : item));
+    setNotice('Fotografía retirada de la galería.'); setSaving(false);
+  }
+
   async function deleteEvent(event: EventRow) {
     if (!isParent || saving) return;
     if (!window.confirm('¿Quieres eliminar este evento del calendario familiar?')) return;
@@ -199,6 +239,7 @@ export default function FamilyCalendarPage() {
     if (deleteError) setError(deleteError.message);
     else {
       if (event.photo_path) await db.storage.from('family-memories').remove([event.photo_path]);
+      if (event.gallery_photos?.length) await db.storage.from('family-memories').remove(event.gallery_photos);
       setEvents(prev => prev.filter(item => item.id !== event.id)); setNotice('Evento eliminado del calendario.');
     }
     setSaving(false);
@@ -309,6 +350,14 @@ export default function FamilyCalendarPage() {
                   <div className="flex min-w-0 gap-4"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#FFF0C2] text-2xl">📅</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-black">{event.title}</h3><span className={`rounded-full px-3 py-1 text-[11px] font-bold ${isPast ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-800'}`}>{isPast ? 'Realizado' : 'Próximo'}</span>{event.all_day && <span className="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900">Todo el día</span>}</div><p className="mt-2 flex items-center gap-2 text-sm font-semibold text-emerald-800"><Clock3 size={15}/>{localDateTime(event.starts_at)}{event.ends_at && ` – ${new Date(event.ends_at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`}</p>{event.description && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{event.description}</p>}
                     {event.location && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-emerald-800 underline underline-offset-4"><MapPin size={15}/>{event.location}<ExternalLink size={13}/></a>}
                     {items.length > 0 && <div className="mt-4 rounded-2xl bg-[#F3FBF6] p-4"><h4 className="flex items-center gap-2 text-sm font-black"><ListChecks size={16}/> Cosas por llevar ({items.length})</h4><ul className="mt-2 grid gap-2 sm:grid-cols-2">{items.map((item,index) => <li key={index} className="flex items-start gap-2 text-sm text-slate-700"><span className="mt-0.5 text-emerald-700">•</span>{item}</li>)}</ul></div>}
+                    <div className="mt-4 rounded-2xl border border-rose-100 bg-[#FFF7F4] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div><h4 className="flex items-center gap-2 text-sm font-black"><Camera size={16}/> Galería del evento</h4><p className="mt-1 text-xs text-slate-500">{(event.gallery_photos || []).length} de 30 fotografías · Solo visibles para la familia</p></div>
+                        {isParent && <label className={'inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#263238] px-4 py-2 text-xs font-bold text-white ' + (saving ? 'pointer-events-none opacity-50' : '')}><ImagePlus size={14}/> Agregar fotos<input type="file" accept="image/*" multiple disabled={saving || (event.gallery_photos || []).length >= MAX_EVENT_GALLERY_PHOTOS} onChange={e => { void uploadEventGallery(event, e.target.files); e.currentTarget.value = ''; }} className="hidden"/></label>}
+                      </div>
+                      {(event.gallery_photo_urls || []).length === 0 ? <div className="mt-3 rounded-xl bg-white px-4 py-6 text-center"><p className="text-2xl">📸</p><p className="mt-1 text-sm font-semibold text-slate-600">Guarden aquí las fotos de este momento.</p><p className="mt-1 text-xs text-slate-400">Puedes agregar varias imágenes de hasta 8 MB cada una.</p></div> :
+                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">{(event.gallery_photo_urls || []).map((photo,index) => <div key={photo.path} className="group relative overflow-hidden rounded-xl bg-white"><a href={photo.url} target="_blank" rel="noreferrer" aria-label={'Abrir fotografía ' + (index+1)}><img src={photo.url} alt={'Foto ' + (index+1) + ' de ' + event.title} loading="lazy" className="h-32 w-full object-cover transition group-hover:scale-105 sm:h-40"/></a>{isParent && <button type="button" onClick={() => void removeGalleryPhoto(event,photo.path)} disabled={saving} aria-label="Quitar fotografía" className="absolute right-2 top-2 rounded-full bg-white/95 p-2 text-red-600 shadow disabled:opacity-50"><X size={14}/></button>}</div>)}</div>}
+                    </div>
                     {(event.itinerary || []).length > 0 && <div className="mt-4 rounded-2xl bg-[#EEF7FF] p-4">
                       <h4 className="flex items-center gap-2 text-sm font-black">🗺️ Itinerario del viaje</h4>
                       <div className="mt-3 space-y-4">{Object.entries((event.itinerary || []).reduce<Record<string, ItineraryItem[]>>((groups,item) => { (groups[item.date] ||= []).push(item); return groups; }, {})).sort(([a],[b]) => a.localeCompare(b)).map(([date,plans]) => <div key={date}>
