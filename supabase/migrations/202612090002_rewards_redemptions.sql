@@ -107,6 +107,9 @@ begin
 end;
 $$;
 
+revoke all on function public.create_family_reward(text,text,integer) from public, anon;
+revoke all on function public.request_family_reward_redemption(uuid,uuid) from public, anon;
+revoke all on function public.resolve_family_reward_redemption(uuid,boolean) from public, anon;
 grant execute on function public.create_family_reward(text,text,integer) to authenticated;
 grant execute on function public.request_family_reward_redemption(uuid,uuid) to authenticated;
 grant execute on function public.resolve_family_reward_redemption(uuid,boolean) to authenticated;
