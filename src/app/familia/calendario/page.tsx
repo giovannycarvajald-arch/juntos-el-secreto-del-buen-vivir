@@ -9,10 +9,11 @@ import { ArrowLeft, CalendarDays, Camera, Clock3, Heart, LoaderCircle, MapPin, P
 type EventRow = {
   id: string; title: string; description: string | null; starts_at: string; ends_at: string | null;
   all_day: boolean; created_by: string; location: string | null; packing_list: string[] | null;
-  photo_path: string | null; photo_url?: string | null; activities?: EventActivity[] | null; itinerary?: ItineraryItem[] | null;
+  photo_path: string | null; photo_url?: string | null; activities?: EventActivity[] | null; itinerary?: ItineraryItem[] | null; budget_items?: BudgetItem[] | null;
 };
 type ItineraryItem = { id: string; date: string; time: string; title: string; location: string; notes: string };
 type EventActivity = { id: string; title: string; done: boolean; done_by?: string | null; done_at?: string | null };
+type BudgetItem = { id: string; title: string; category: string; amount: number; paid_by: string | null };
 type Member = { id: string; display_name: string; avatar_emoji: string };
 const MAX_PHOTO_SIZE = 8 * 1024 * 1024;
 
@@ -35,6 +36,7 @@ export default function FamilyCalendarPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [activityActors, setActivityActors] = useState<Record<string, string>>({});
   const [itinerary, setItinerary] = useState<ItineraryItem[]>([]);
+  const [budgetItems, setBudgetItems] = useState<BudgetItem[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -63,7 +65,7 @@ export default function FamilyCalendarPage() {
     if (ownError || !own) { setError(ownError?.message || 'No encontramos tu perfil familiar.'); setLoading(false); return; }
     setFamilyId(own.family_id); setMemberId(own.id); setIsParent(own.role === 'parent');
     const [eventsResult, membersResult] = await Promise.all([
-      db.from('calendar_events').select('id,title,description,starts_at,ends_at,all_day,created_by,location,packing_list,photo_path,activities,itinerary')
+      db.from('calendar_events').select('id,title,description,starts_at,ends_at,all_day,created_by,location,packing_list,photo_path,activities,itinerary,budget_items')
         .eq('family_id', own.family_id).order('starts_at', { ascending: true }),
       db.from('family_members').select('id,display_name,avatar_emoji')
         .eq('family_id', own.family_id).eq('is_active', true).order('created_at', { ascending: true })
@@ -102,7 +104,7 @@ export default function FamilyCalendarPage() {
     setTitle(event.title); setDescription(event.description || '');
     setLocation(event.location || ''); setPackingText((event.packing_list || []).join('\n'));
     setActivityText((event.activities || []).map(item => item.title).join('\n'));
-    setItinerary(event.itinerary || []);
+    setItinerary(event.itinerary || []); setBudgetItems(event.budget_items || []);
     setStartsAt(dateInputValue(new Date(event.starts_at)));
     setEndsAt(event.ends_at ? dateInputValue(new Date(event.ends_at)) : '');
     setAllDay(event.all_day); setPhoto(null); setRemoveExistingPhoto(false);
@@ -113,7 +115,7 @@ export default function FamilyCalendarPage() {
 
   function resetEventForm() {
     setEditingEventId(null); setTitle(''); setDescription(''); setLocation('');
-    setPackingText(''); setActivityText(''); setItinerary([]); setStartsAt(dateInputValue(new Date(Date.now() + 60 * 60 * 1000)));
+    setPackingText(''); setActivityText(''); setItinerary([]); setBudgetItems([]); setStartsAt(dateInputValue(new Date(Date.now() + 60 * 60 * 1000)));
     setEndsAt(''); setAllDay(false); setPhoto(null); setRemoveExistingPhoto(false);
     if (photoRef.current) photoRef.current.value = '';
   }
@@ -144,7 +146,7 @@ export default function FamilyCalendarPage() {
     const payload = {
       family_id: familyId, created_by: memberId, title: title.trim(),
       description: description.trim() || null, location: location.trim() || null,
-      packing_list: packingList, activities, itinerary, photo_path: photoPath,
+      packing_list: packingList, activities, itinerary, budget_items: budgetItems.map(item => ({ ...item, amount: Number(item.amount) || 0 })), photo_path: photoPath,
       starts_at: new Date(startsAt).toISOString(),
       ends_at: endsAt ? new Date(endsAt).toISOString() : null, all_day: allDay
     };
@@ -264,6 +266,28 @@ export default function FamilyCalendarPage() {
                 <label className="mt-3 block text-xs font-bold">Notas (opcional)<textarea rows={2} maxLength={400} value={item.notes} onChange={e => setItinerary(prev => prev.map(row => row.id === item.id ? { ...row, notes: e.target.value } : row))} placeholder="Reservas, recomendaciones, qué llevar…" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal"/></label>
               </div>)}</div>}
             </div>
+            <div className="mt-6 rounded-2xl border border-amber-200 bg-[#FFFAEA] p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><h4 className="text-base font-black">💰 Presupuesto del viaje</h4><p className="mt-1 text-xs text-slate-500">Registra gastos estimados o reales y quién los pagó.</p></div>
+                <button type="button" onClick={() => setBudgetItems(prev => [...prev, { id: crypto.randomUUID(), title: "", category: "Alimentación", amount: 0, paid_by: memberId || null }])} className="inline-flex items-center gap-2 rounded-full bg-amber-700 px-4 py-2 text-xs font-bold text-white"><Plus size={14}/> Agregar gasto</button>
+              </div>
+              {budgetItems.length === 0 ? <p className="mt-4 rounded-xl bg-white p-4 text-sm text-slate-500">Aún no hay gastos registrados. Agrega transporte, hospedaje, alimentación o actividades.</p> : <>
+                <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                  <div className="rounded-xl bg-white p-3"><p className="text-xs text-slate-500">Total planeado / registrado</p><p className="text-xl font-black text-amber-800">{budgetItems.reduce((sum,item) => sum + (Number(item.amount) || 0),0).toLocaleString('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0})}</p></div>
+                  <div className="rounded-xl bg-white p-3"><p className="text-xs text-slate-500">Número de gastos</p><p className="text-xl font-black">{budgetItems.length}</p></div>
+                  <div className="rounded-xl bg-white p-3"><p className="text-xs text-slate-500">Promedio por gasto</p><p className="text-xl font-black">{(budgetItems.reduce((sum,item) => sum + (Number(item.amount) || 0),0)/budgetItems.length).toLocaleString('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0})}</p></div>
+                </div>
+                <div className="mt-3 space-y-3">{budgetItems.map((item,index) => <div key={item.id} className="rounded-xl bg-white p-3">
+                  <div className="mb-2 flex items-center justify-between"><span className="text-xs font-black text-amber-800">Gasto {index+1}</span><button type="button" onClick={() => setBudgetItems(prev => prev.filter(row => row.id !== item.id))} className="text-xs font-bold text-red-600">Quitar</button></div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <label className="text-xs font-bold sm:col-span-2">Concepto<input required maxLength={120} value={item.title} onChange={e => setBudgetItems(prev => prev.map(row => row.id === item.id ? {...row,title:e.target.value} : row))} placeholder="Ej. Combustible, almuerzo, lancha…" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal"/></label>
+                    <label className="text-xs font-bold">Categoría<select value={item.category} onChange={e => setBudgetItems(prev => prev.map(row => row.id === item.id ? {...row,category:e.target.value} : row))} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal">{["Transporte","Hospedaje","Alimentación","Actividades","Compras","Otros"].map(category => <option key={category}>{category}</option>)}</select></label>
+                    <label className="text-xs font-bold">Valor (COP)<input required type="number" min="0" step="1000" value={item.amount} onChange={e => setBudgetItems(prev => prev.map(row => row.id === item.id ? {...row,amount:Number(e.target.value)} : row))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal"/></label>
+                    <label className="text-xs font-bold sm:col-span-2">¿Quién pagó?<select value={item.paid_by || ""} onChange={e => setBudgetItems(prev => prev.map(row => row.id === item.id ? {...row,paid_by:e.target.value || null} : row))} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal"><option value="">Por definir</option>{members.map(member => <option key={member.id} value={member.id}>{member.avatar_emoji} {member.display_name}</option>)}</select></label>
+                  </div>
+                </div>)}</div>
+              </>}
+            </div>
             <div className="mt-5"><p className="inline-flex items-center gap-2 text-sm font-bold"><Camera size={17}/> Fotografía del plan (opcional)</p>
               {editingEventId && events.find(item => item.id === editingEventId)?.photo_url && !removeExistingPhoto && !photo && <div className="mt-3"><img src={events.find(item => item.id === editingEventId)?.photo_url || ''} alt="Fotografía actual del evento" className="max-h-56 rounded-2xl object-cover"/><button type="button" onClick={() => setRemoveExistingPhoto(true)} className="mt-2 rounded-full bg-red-50 px-4 py-2 text-xs font-bold text-red-700">Quitar fotografía actual</button></div>}
               {editingEventId && removeExistingPhoto && <p className="mt-2 text-xs font-semibold text-amber-700">La fotografía actual se quitará al guardar.</p>}<input ref={photoRef} type="file" accept="image/*" onChange={e => choosePhoto(e.target.files?.[0])} className="mt-2 block w-full text-sm text-slate-600 file:mr-3 file:rounded-full file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:font-bold file:text-emerald-800"/>{photoPreview && <div className="relative mt-3 w-fit"><img src={photoPreview} alt="Vista previa del evento" className="max-h-56 max-w-full rounded-2xl object-cover"/><button type="button" onClick={() => { setPhoto(null); if (photoRef.current) photoRef.current.value = ''; }} aria-label="Quitar fotografía" className="absolute right-2 top-2 rounded-full bg-white p-2 shadow"><X size={16}/></button></div>}<p className="mt-2 text-xs text-slate-400">Imagen de máximo 8 MB. Se almacenará de forma privada para la familia.</p></div>
@@ -291,6 +315,10 @@ export default function FamilyCalendarPage() {
                         <h5 className="mb-2 text-sm font-black capitalize text-slate-800">{new Date(date + "T12:00:00").toLocaleDateString("es-CO",{weekday:"long",day:"numeric",month:"long"})}</h5>
                         <div className="space-y-2 border-l-2 border-sky-200 pl-3">{plans.slice().sort((a,b) => a.time.localeCompare(b.time)).map(plan => <div key={plan.id} className="rounded-xl bg-white p-3"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-black text-sky-800">{plan.time || "Hora por definir"}</span><p className="text-sm font-bold text-slate-800">{plan.title}</p></div>{plan.location && <a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(plan.location)} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 underline"><MapPin size={12}/>{plan.location}<ExternalLink size={11}/></a>}{plan.notes && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-500">{plan.notes}</p>}</div>)}</div>
                       </div>)}</div>
+                    </div>}
+                    {(event.budget_items || []).length > 0 && <div className="mt-4 rounded-2xl border border-amber-100 bg-[#FFFAEA] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-black">💰 Presupuesto del viaje</h4><span className="text-sm font-black text-amber-800">{(event.budget_items || []).reduce((sum,item) => sum + (Number(item.amount)||0),0).toLocaleString('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0})}</span></div>
+                      <ul className="mt-3 space-y-2">{(event.budget_items || []).map(item => { const payer = members.find(member => member.id === item.paid_by); return <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-sm"><span><span className="font-bold">{item.title}</span><span className="ml-2 text-xs text-slate-500">{item.category}{payer ? ` · Pagó ${payer.display_name}` : ''}</span></span><span className="font-black text-slate-800">{Number(item.amount).toLocaleString('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0})}</span></li>; })}</ul>
                     </div>}
                     {(event.activities || []).length > 0 && <div className="mt-4 rounded-2xl bg-[#FFF9E9] p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="flex items-center gap-2 text-sm font-black"><ListChecks size={16}/> Actividades del viaje</h4><span className="text-xs font-bold text-emerald-800">{(event.activities || []).filter(item => item.done).length} de {(event.activities || []).length} realizadas</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-emerald-600 transition-all" style={{width: `${((event.activities || []).filter(item => item.done).length / (event.activities || []).length) * 100}%`}}/></div><ul className="mt-3 grid gap-2">{(event.activities || []).map(activity => {
                       const completedBy = members.find(member => member.id === activity.done_by);
