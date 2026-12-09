@@ -1,28 +1,22 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft, CalendarDays, Clock3, Heart, LoaderCircle, MapPin, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Camera, Clock3, Heart, LoaderCircle, MapPin, Plus, Trash2, Upload, X, ExternalLink, ListChecks } from 'lucide-react';
 
 type EventRow = {
-  id: string;
-  title: string;
-  description: string | null;
-  starts_at: string;
-  ends_at: string | null;
-  all_day: boolean;
-  created_by: string;
+  id: string; title: string; description: string | null; starts_at: string; ends_at: string | null;
+  all_day: boolean; created_by: string; location: string | null; packing_list: string[] | null;
+  photo_path: string | null; photo_url?: string | null;
 };
-
 type Member = { id: string; display_name: string; avatar_emoji: string };
+const MAX_PHOTO_SIZE = 8 * 1024 * 1024;
 
 function localDateTime(value: string) {
-  const date = new Date(value);
-  return date.toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' });
+  return new Date(value).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' });
 }
-
 function dateInputValue(date: Date) {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -30,6 +24,7 @@ function dateInputValue(date: Date) {
 
 export default function FamilyCalendarPage() {
   const router = useRouter();
+  const photoRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [familyId, setFamilyId] = useState('');
@@ -39,6 +34,10 @@ export default function FamilyCalendarPage() {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [location, setLocation] = useState('');
+  const [packingText, setPackingText] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState('');
   const [startsAt, setStartsAt] = useState(dateInputValue(new Date(Date.now() + 60 * 60 * 1000)));
   const [endsAt, setEndsAt] = useState('');
   const [allDay, setAllDay] = useState(false);
@@ -48,34 +47,94 @@ export default function FamilyCalendarPage() {
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+    setLoading(true); setError('');
     const db = createClient();
     const { data: auth, error: authError } = await db.auth.getUser();
     if (authError || !auth.user) { router.replace('/familia'); return; }
     const { data: own, error: ownError } = await db.from('family_members')
       .select('id,family_id,role').eq('auth_user_id', auth.user.id).eq('is_active', true).limit(1).maybeSingle();
     if (ownError || !own) { setError(ownError?.message || 'No encontramos tu perfil familiar.'); setLoading(false); return; }
-    setFamilyId(own.family_id);
-    setMemberId(own.id);
-    setIsParent(own.role === 'parent');
+    setFamilyId(own.family_id); setMemberId(own.id); setIsParent(own.role === 'parent');
     const [eventsResult, membersResult] = await Promise.all([
-      db.from('calendar_events').select('id,title,description,starts_at,ends_at,all_day,created_by')
+      db.from('calendar_events').select('id,title,description,starts_at,ends_at,all_day,created_by,location,packing_list,photo_path')
         .eq('family_id', own.family_id).order('starts_at', { ascending: true }),
       db.from('family_members').select('id,display_name,avatar_emoji')
         .eq('family_id', own.family_id).eq('is_active', true).order('created_at', { ascending: true })
     ]);
     if (eventsResult.error || membersResult.error) {
       setError(eventsResult.error?.message || membersResult.error?.message || 'No pudimos cargar el calendario.');
-      setLoading(false);
-      return;
+      setLoading(false); return;
     }
-    setEvents((eventsResult.data || []) as EventRow[]);
-    setMembers((membersResult.data || []) as Member[]);
-    setLoading(false);
+    const rows = (eventsResult.data || []) as EventRow[];
+    const withUrls = await Promise.all(rows.map(async event => {
+      if (!event.photo_path) return { ...event, photo_url: null };
+      const { data } = await db.storage.from('family-memories').createSignedUrl(event.photo_path, 60 * 60);
+      return { ...event, photo_url: data?.signedUrl || null };
+    }));
+    setEvents(withUrls); setMembers((membersResult.data || []) as Member[]); setLoading(false);
   }, [router]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!photo) { setPhotoPreview(''); return; }
+    const url = URL.createObjectURL(photo);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  function choosePhoto(file?: File) {
+    setError('');
+    if (!file) { setPhoto(null); return; }
+    if (!file.type.startsWith('image/')) { setError('Selecciona un archivo de imagen.'); return; }
+    if (file.size > MAX_PHOTO_SIZE) { setError('La fotografía debe pesar máximo 8 MB.'); return; }
+    setPhoto(file);
+  }
+
+  async function addEvent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!title.trim() || !startsAt || saving) return;
+    if (endsAt && new Date(endsAt).getTime() < new Date(startsAt).getTime()) {
+      setError('La fecha de finalización no puede ser anterior al inicio.'); return;
+    }
+    setSaving(true); setError(''); setNotice('');
+    const db = createClient();
+    let photoPath: string | null = null;
+    if (photo) {
+      const extension = photo.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      photoPath = familyId + '/calendar/' + crypto.randomUUID() + '.' + extension;
+      const { error: uploadError } = await db.storage.from('family-memories').upload(photoPath, photo, { contentType: photo.type, upsert: false });
+      if (uploadError) { setError(uploadError.message); setSaving(false); return; }
+    }
+    const packingList = packingText.split('\n').map(item => item.trim()).filter(Boolean).slice(0, 40);
+    const { error: insertError } = await db.from('calendar_events').insert({
+      family_id: familyId, created_by: memberId, title: title.trim(),
+      description: description.trim() || null, location: location.trim() || null,
+      packing_list: packingList, photo_path: photoPath,
+      starts_at: new Date(startsAt).toISOString(),
+      ends_at: endsAt ? new Date(endsAt).toISOString() : null, all_day: allDay
+    });
+    if (insertError) {
+      if (photoPath) await db.storage.from('family-memories').remove([photoPath]);
+      setError(insertError.message); setSaving(false); return;
+    }
+    setTitle(''); setDescription(''); setLocation(''); setPackingText(''); setEndsAt(''); setAllDay(false); setPhoto(null);
+    if (photoRef.current) photoRef.current.value = '';
+    setShowForm(false); setNotice('¡Evento agregado al calendario familiar!'); setSaving(false); await load();
+  }
+
+  async function deleteEvent(event: EventRow) {
+    if (!isParent || saving) return;
+    if (!window.confirm('¿Quieres eliminar este evento del calendario familiar?')) return;
+    setSaving(true); setError(''); setNotice('');
+    const db = createClient();
+    const { error: deleteError } = await db.from('calendar_events').delete().eq('id', event.id).eq('family_id', familyId);
+    if (deleteError) setError(deleteError.message);
+    else {
+      if (event.photo_path) await db.storage.from('family-memories').remove([event.photo_path]);
+      setEvents(prev => prev.filter(item => item.id !== event.id)); setNotice('Evento eliminado del calendario.');
+    }
+    setSaving(false);
+  }
 
   const visibleEvents = useMemo(() => {
     const now = Date.now();
@@ -86,41 +145,6 @@ export default function FamilyCalendarPage() {
       return true;
     });
   }, [events, view]);
-
-  async function addEvent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!title.trim() || !startsAt || saving) return;
-    if (endsAt && new Date(endsAt).getTime() < new Date(startsAt).getTime()) {
-      setError('La fecha de finalización no puede ser anterior al inicio.');
-      return;
-    }
-    setSaving(true); setError(''); setNotice('');
-    const db = createClient();
-    const { error: insertError } = await db.from('calendar_events').insert({
-      family_id: familyId,
-      created_by: memberId,
-      title: title.trim(),
-      description: description.trim() || null,
-      starts_at: new Date(startsAt).toISOString(),
-      ends_at: endsAt ? new Date(endsAt).toISOString() : null,
-      all_day: allDay
-    });
-    if (insertError) { setError(insertError.message); setSaving(false); return; }
-    setTitle(''); setDescription(''); setEndsAt(''); setAllDay(false); setShowForm(false);
-    setNotice('¡Evento agregado al calendario familiar!');
-    setSaving(false);
-    await load();
-  }
-
-  async function deleteEvent(id: string) {
-    if (!isParent || saving) return;
-    setSaving(true); setError(''); setNotice('');
-    const db = createClient();
-    const { error: deleteError } = await db.from('calendar_events').delete().eq('id', id).eq('family_id', familyId);
-    if (deleteError) setError(deleteError.message);
-    else { setEvents(prev => prev.filter(item => item.id !== id)); setNotice('Evento eliminado del calendario.'); }
-    setSaving(false);
-  }
 
   if (loading) return <main className="grid min-h-screen place-items-center bg-[#fff9f0] p-6"><div className="flex items-center gap-3 rounded-2xl bg-white px-6 py-5 shadow-soft"><LoaderCircle className="animate-spin text-emerald-700"/><span className="font-semibold">Preparando el calendario familiar…</span></div></main>;
 
@@ -155,14 +179,17 @@ export default function FamilyCalendarPage() {
 
           {showForm && isParent && <form onSubmit={addEvent} className="mb-6 rounded-3xl bg-white p-5 shadow-soft sm:p-7">
             <h3 className="text-lg font-black">Organizar un nuevo momento</h3>
-            <label className="mt-4 block text-sm font-bold">Nombre del evento<input required maxLength={100} value={title} onChange={e => setTitle(e.target.value)} placeholder="Ej. Paseo familiar a la playa" className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-emerald-600"/></label>
-            <label className="mt-4 block text-sm font-bold">Descripción (opcional)<textarea maxLength={600} rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="Detalles, lugar, qué debemos llevar…" className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-emerald-600"/></label>
+            <label className="mt-4 block text-sm font-bold">Nombre del evento<input required maxLength={100} value={title} onChange={e => setTitle(e.target.value)} placeholder="Ej. Vacaciones en Tolú y Coveñas" className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-emerald-600"/></label>
+            <label className="mt-4 block text-sm font-bold">Descripción (opcional)<textarea maxLength={600} rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="Detalles, planes y notas para la familia…" className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-emerald-600"/></label>
+            <label className="mt-4 block text-sm font-bold">Ubicación o destino (opcional)<span className="mt-1 block font-normal text-slate-500">Puedes escribir el destino, una dirección o el nombre del lugar.</span><input maxLength={250} value={location} onChange={e => setLocation(e.target.value)} placeholder="Ej. Tolú y Coveñas, Sucre" className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-emerald-600"/></label>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-bold">Fecha y hora de inicio<input required type="datetime-local" value={startsAt} onChange={e => setStartsAt(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 font-normal"/></label>
               <label className="block text-sm font-bold">Fecha y hora de finalización (opcional)<input type="datetime-local" min={startsAt} value={endsAt} onChange={e => setEndsAt(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 font-normal"/></label>
             </div>
             <label className="mt-4 flex items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={allDay} onChange={e => setAllDay(e.target.checked)} className="h-4 w-4 accent-emerald-700"/> Es un evento de todo el día</label>
-            <button disabled={saving || !title.trim() || !startsAt} className="mt-5 w-full rounded-full bg-emerald-800 px-5 py-3 font-bold text-white disabled:opacity-50">{saving ? 'Guardando…' : 'Guardar en el calendario'}</button>
+            <label className="mt-5 block text-sm font-bold"><span className="inline-flex items-center gap-2"><ListChecks size={17}/> Lista de cosas por llevar</span><span className="mt-1 block font-normal text-slate-500">Escribe un elemento por línea. Por ejemplo: bloqueador, toallas, documentos…</span><textarea rows={4} maxLength={2500} value={packingText} onChange={e => setPackingText(e.target.value)} placeholder={'Bloqueador solar\nToallas y ropa de playa\nDocumentos\nAgua y meriendas'} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-emerald-600"/></label>
+            <div className="mt-5"><p className="inline-flex items-center gap-2 text-sm font-bold"><Camera size={17}/> Fotografía del plan (opcional)</p><input ref={photoRef} type="file" accept="image/*" onChange={e => choosePhoto(e.target.files?.[0])} className="mt-2 block w-full text-sm text-slate-600 file:mr-3 file:rounded-full file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:font-bold file:text-emerald-800"/>{photoPreview && <div className="relative mt-3 w-fit"><img src={photoPreview} alt="Vista previa del evento" className="max-h-56 max-w-full rounded-2xl object-cover"/><button type="button" onClick={() => { setPhoto(null); if (photoRef.current) photoRef.current.value = ''; }} aria-label="Quitar fotografía" className="absolute right-2 top-2 rounded-full bg-white p-2 shadow"><X size={16}/></button></div>}<p className="mt-2 text-xs text-slate-400">Imagen de máximo 8 MB. Se almacenará de forma privada para la familia.</p></div>
+            <button disabled={saving || !title.trim() || !startsAt} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-800 px-5 py-3 font-bold text-white disabled:opacity-50">{saving ? <><LoaderCircle size={17} className="animate-spin"/> Guardando…</> : <><Upload size={17}/> Guardar en el calendario</>}</button>
           </form>}
 
           <div className="mb-4 flex flex-wrap gap-2">
@@ -170,12 +197,20 @@ export default function FamilyCalendarPage() {
           </div>
 
           {visibleEvents.length === 0 ? <div className="rounded-3xl bg-white p-8 text-center shadow-soft"><span className="text-4xl">🗓️</span><h3 className="mt-3 text-lg font-black">{view === 'past' ? 'Todavía no hay eventos anteriores' : 'Aún no hay planes guardados'}</h3><p className="mt-1 text-sm text-slate-500">{isParent ? 'Agrega un cumpleaños, paseo o actividad para comenzar a llenar el calendario.' : 'Pronto aparecerán aquí los planes de la familia.'}</p></div> :
-            <div className="grid gap-3">{visibleEvents.map(event => {
+            <div className="grid gap-4">{visibleEvents.map(event => {
               const creator = members.find(m => m.id === event.created_by);
               const isPast = new Date(event.starts_at).getTime() < Date.now();
-              return <article key={event.id} className="flex flex-wrap items-start justify-between gap-4 rounded-3xl bg-white p-5 shadow-soft sm:p-6">
-                <div className="flex min-w-0 gap-4"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#FFF0C2] text-2xl">📅</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-black">{event.title}</h3><span className={`rounded-full px-3 py-1 text-[11px] font-bold ${isPast ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-800'}`}>{isPast ? 'Realizado' : 'Próximo'}</span>{event.all_day && <span className="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900">Todo el día</span>}</div><p className="mt-2 flex items-center gap-2 text-sm font-semibold text-emerald-800"><Clock3 size={15}/>{localDateTime(event.starts_at)}{event.ends_at && ` – ${new Date(event.ends_at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`}</p>{event.description && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{event.description}</p>}<p className="mt-3 text-xs text-slate-400">{creator ? `Agregado por ${creator.avatar_emoji} ${creator.display_name}` : 'Evento familiar'}</p></div></div>
-                {isParent && <button onClick={() => void deleteEvent(event.id)} disabled={saving} aria-label={`Eliminar ${event.title}`} className="rounded-full border border-slate-200 p-3 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"><Trash2 size={17}/></button>}
+              const items = event.packing_list || [];
+              return <article key={event.id} className="overflow-hidden rounded-3xl bg-white shadow-soft">
+                {event.photo_url && <img src={event.photo_url} alt={event.title} loading="lazy" className="h-52 w-full object-cover sm:h-64"/>}
+                <div className="flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
+                  <div className="flex min-w-0 gap-4"><span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#FFF0C2] text-2xl">📅</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-black">{event.title}</h3><span className={`rounded-full px-3 py-1 text-[11px] font-bold ${isPast ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-800'}`}>{isPast ? 'Realizado' : 'Próximo'}</span>{event.all_day && <span className="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900">Todo el día</span>}</div><p className="mt-2 flex items-center gap-2 text-sm font-semibold text-emerald-800"><Clock3 size={15}/>{localDateTime(event.starts_at)}{event.ends_at && ` – ${new Date(event.ends_at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`}</p>{event.description && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{event.description}</p>}
+                    {event.location && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-emerald-800 underline underline-offset-4"><MapPin size={15}/>{event.location}<ExternalLink size={13}/></a>}
+                    {items.length > 0 && <div className="mt-4 rounded-2xl bg-[#F3FBF6] p-4"><h4 className="flex items-center gap-2 text-sm font-black"><ListChecks size={16}/> Cosas por llevar ({items.length})</h4><ul className="mt-2 grid gap-2 sm:grid-cols-2">{items.map((item,index) => <li key={index} className="flex items-start gap-2 text-sm text-slate-700"><span className="mt-0.5 text-emerald-700">•</span>{item}</li>)}</ul></div>}
+                    <p className="mt-3 text-xs text-slate-400">{creator ? `Agregado por ${creator.avatar_emoji} ${creator.display_name}` : 'Evento familiar'}</p>
+                  </div></div>
+                  {isParent && <button onClick={() => void deleteEvent(event)} disabled={saving} aria-label={`Eliminar ${event.title}`} className="rounded-full border border-slate-200 p-3 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"><Trash2 size={17}/></button>}
+                </div>
               </article>;
             })}</div>}
         </section>
