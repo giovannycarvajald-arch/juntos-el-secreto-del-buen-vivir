@@ -176,12 +176,12 @@ export default function FamilyDashboardPage() {
             <p className="mt-1 text-sm leading-6 text-amber-950/80">Guarden fotos, historias y momentos especiales de nuestra familia.</p>
             <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-amber-900">Ver recuerdos <span aria-hidden="true">→</span></span>
           </Link>
-          <div className="rounded-3xl bg-white p-6 shadow-soft">
+          <Link href="/familia/recompensas" className="group rounded-3xl bg-white p-6 shadow-soft transition hover:-translate-y-0.5 hover:shadow-lg">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#DDF4E7] text-2xl">🏆</span>
-            <h2 className="mt-4 text-xl font-black">Puntos y logros</h2>
-            <p className="mt-1 text-sm leading-6 text-slate-600">Cada reto completado reconoce el esfuerzo y la colaboración de los integrantes.</p>
-            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-800">Se acumulan automáticamente</span>
-          </div>
+            <h2 className="mt-4 text-xl font-black">Puntos y recompensas</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">Consulten los puntos de cada integrante y cámbienlos por premios familiares.</p>
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-800">Ver premios <span aria-hidden="true">→</span></span>
+          </Link>
         </section>
 
         <section className="mt-8">
