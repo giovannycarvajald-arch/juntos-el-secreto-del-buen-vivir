@@ -1,0 +1,11 @@
+{
+  "name": "JUNTOS — EL SECRETO DEL BUEN VIVIR",
+  "short_name": "JUNTOS",
+  "description": "Menos pantallas. Más momentos.",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF9F0",
+  "theme_color": "#FFF9F0",
+  "icons": []
+}
