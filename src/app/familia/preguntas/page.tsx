@@ -72,9 +72,17 @@ export default function FamilyQuestionsPage() {
     const {data:own,error:ownError}=await db.from('family_members').select('family_id,role').eq('auth_user_id',auth.user.id).eq('is_active',true).limit(1).maybeSingle();
     if(ownError||!own){setError(ownError?.message||'No encontramos tu perfil familiar.');setLoading(false);return;}
     setFamilyId(own.family_id);setIsParent(own.role==='parent');
-    const {data,error:questionsError}=await db.from('questions').select('id,prompt,category').eq('family_id',own.family_id).eq('is_active',true).order('created_at',{ascending:false});
-    if(questionsError){setError(questionsError.message);setLoading(false);return;}
-    setCustomQuestions((data||[]).map(q=>({...q,custom:true})));
+    const [questionsResult,membersResult,responsesResult]=await Promise.all([
+      db.from('questions').select('id,prompt,category').eq('family_id',own.family_id).eq('is_active',true).order('created_at',{ascending:false}),
+      db.from('family_members').select('id,display_name,avatar_emoji').eq('family_id',own.family_id).eq('is_active',true).order('created_at',{ascending:true}),
+      db.from('family_question_responses').select('id,question_key,question_prompt,member_id,response,created_at').eq('family_id',own.family_id).order('created_at',{ascending:false})
+    ]);
+    if(questionsResult.error||membersResult.error||responsesResult.error){setError(questionsResult.error?.message||membersResult.error?.message||responsesResult.error?.message||'No pudimos cargar las conversaciones.');setLoading(false);return;}
+    setCustomQuestions((questionsResult.data||[]).map(q=>({...q,custom:true})));
+    const roster=(membersResult.data||[]) as FamilyMember[];
+    setMembers(roster);
+    setSelectedMember(current=>current||roster[0]?.id||'');
+    setSavedResponses((responsesResult.data||[]) as SavedResponse[]);
     setLoading(false);
   },[router]);
 
