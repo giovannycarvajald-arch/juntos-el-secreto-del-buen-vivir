@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 're
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft, CalendarDays, Camera, Clock3, Heart, LoaderCircle, MapPin, Plus, Trash2, Upload, X, ExternalLink, ListChecks } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Camera, Clock3, Heart, ImagePlus, LoaderCircle, MapPin, Plus, Trash2, Upload, X, ExternalLink, ListChecks } from 'lucide-react';
 
 type EventRow = {
   id: string; title: string; description: string | null; starts_at: string; ends_at: string | null;
