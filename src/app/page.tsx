@@ -12,7 +12,7 @@ export default function HomePage() {
  return <main className="min-h-screen px-4 py-6 sm:px-8"><div className="mx-auto max-w-6xl">
   <header className="flex items-center justify-between">
    <a href="/" className="flex items-center gap-2"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-juntos-coral text-white shadow-soft"><Heart fill="currentColor" size={22}/></span><span><span className="block text-xl font-black">JUNTOS</span><span className="block text-[9px] font-bold tracking-[.18em] text-slate-500">EL SECRETO DEL BUEN VIVIR</span></span></a>
-   <span className="rounded-full bg-white px-4 py-2 text-xs font-bold text-emerald-700 shadow-soft">Espacio familiar</span>
+   <a href="/familia" className="inline-flex cursor-pointer items-center rounded-full bg-white px-4 py-2 text-xs font-bold text-emerald-700 shadow-soft transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">Espacio familiar</a>
   </header>
   <section className="relative mt-8 overflow-hidden rounded-[2rem] bg-[#DDF4E7] p-6 shadow-soft sm:p-10"><div className="relative z-10 max-w-2xl">
    <span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-xs font-bold text-emerald-800"><Star size={14} fill="currentColor"/> Hoy es un buen día</span>
