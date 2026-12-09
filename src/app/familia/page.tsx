@@ -93,7 +93,10 @@ export default function FamilyPage() {
           : '¡Sesión iniciada! Ya encontramos tu espacio familiar. En el siguiente paso construiremos el panel familiar.');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No pudimos completar la operación. Inténtalo de nuevo.');
+      const detail = err && typeof err === 'object'
+        ? ('message' in err && typeof err.message === 'string' ? err.message : JSON.stringify(err))
+        : err instanceof Error ? err.message : String(err);
+      setError(detail || 'No pudimos completar la operación. Inténtalo de nuevo.');
     } finally {
       setLoading(false);
     }
