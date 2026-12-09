@@ -15,31 +15,13 @@ export default function FamilyPage() {
   const [loading, setLoading] = useState(false);
 
   async function ensureFamily(supabase: ReturnType<typeof createClient>, user: { id: string; user_metadata?: { display_name?: string; family_name?: string } }) {
-    const { data: memberships, error: membershipError } = await supabase
-      .from('family_members')
-      .select('id')
-      .limit(1);
-    if (membershipError) throw membershipError;
-    if (memberships && memberships.length > 0) return false;
-
-    const { data: family, error: familyError } = await supabase
-      .from('families')
-      .insert({
-        name: (user.user_metadata?.family_name || 'Nuestra familia').trim(),
-        created_by: user.id,
-      })
-      .select('id')
-      .single();
+    const { data: familyId, error: familyError } = await supabase.rpc('create_family_for_current_user', {
+      p_name: (user.user_metadata?.family_name || 'Nuestra familia').trim(),
+      p_display_name: (user.user_metadata?.display_name || 'Administrador').trim(),
+    });
     if (familyError) throw familyError;
-
-    const displayName = (user.user_metadata?.display_name || 'Administrador').trim();
-    const { error: memberError } = await supabase
-      .from('family_members')
-      .update({ display_name: displayName })
-      .eq('auth_user_id', user.id)
-      .eq('family_id', family.id);
-    if (memberError) throw memberError;
-    return true;
+    if (!familyId) throw new Error('No pudimos crear o recuperar tu espacio familiar.');
+    return familyId as string;
   }
 
   async function resendConfirmation() {
@@ -87,10 +69,8 @@ export default function FamilyPage() {
         const { data, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
         if (loginError) throw loginError;
         if (!data.user) throw new Error('No pudimos recuperar tu usuario. Intenta iniciar sesión nuevamente.');
-        const created = await ensureFamily(supabase, data.user);
-        setMessage(created
-          ? '¡Bienvenido! Tu espacio familiar fue creado correctamente.'
-          : '¡Sesión iniciada! Ya encontramos tu espacio familiar. En el siguiente paso construiremos el panel familiar.');
+        await ensureFamily(supabase, data.user);
+        setMessage('¡Bienvenido! Tu espacio familiar está listo. En el siguiente paso construiremos el panel familiar.');
       }
     } catch (err) {
       const detail = err && typeof err === 'object'
