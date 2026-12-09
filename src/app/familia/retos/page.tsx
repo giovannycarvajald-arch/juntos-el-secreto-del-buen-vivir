@@ -16,7 +16,8 @@ const ideas=[
 {title:'Construcción en equipo',description:'Construyan juntos una torre, una casa o una figura usando objetos seguros que tengan en casa.',category:categories[1],minutes:20,points:25},
 {title:'Baile congelado',description:'Pongan una canción, bailen y quédense quietos cuando la música se detenga.',category:categories[2],minutes:15,points:20},
 {title:'Cuento compartido',description:'Inventen una historia entre todos. Cada integrante agrega una frase para continuar la aventura.',category:categories[4],minutes:15,points:20},
-{title:'Ayudantes por un día',description:'Elijan una pequeña tarea del hogar y complétenla juntos como equipo.',category:categories[5],minutes:15,points:15}
+{title:'Ayudantes por un día',description:'Elijan una pequeña tarea del hogar y complétenla juntos como equipo.',category:categories[5],minutes:15,points:15},
+{title:'Foto para el álbum familiar',description:'Tómense una fotografía juntos, entren al Álbum de recuerdos de JUNTOS y guárdenla con un título y una pequeña historia de ese momento.',category:'Recuerdos',minutes:10,points:20}
 ];
 function todayLocal(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
 
