@@ -13,7 +13,6 @@ export default function FamilyPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [canResend, setCanResend] = useState(false);
 
   async function ensureFamily(supabase: ReturnType<typeof createClient>, user: { id: string; user_metadata?: { display_name?: string; family_name?: string } }) {
     const { data: memberships, error: membershipError } = await supabase
@@ -78,12 +77,10 @@ export default function FamilyPage() {
         });
         if (authError) throw authError;
         if (!data.session || !data.user) {
-          setCanResend(true);
           setMessage('Tu cuenta fue creada. Revisa tu correo para confirmar el registro. Si el enlace venció, puedes solicitar uno nuevo aquí.');
           return;
         }
         await ensureFamily(supabase, data.user);
-        setCanResend(false);
         setMessage('¡Cuenta y espacio familiar creados! Ya puedes entrar a tu familia.');
         setMode('login');
       } else {
@@ -125,7 +122,7 @@ export default function FamilyPage() {
             <label className="block text-sm font-semibold">Contraseña<input required type="password" minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e=>setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-600" placeholder="Mínimo 8 caracteres"/></label>
             {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
-            {canResend && <button type="button" disabled={loading || !email} onClick={resendConfirmation} className="w-full rounded-full border border-emerald-700 px-5 py-3 text-sm font-bold text-emerald-800 disabled:opacity-50">{loading ? 'Enviando…' : 'Reenviar correo de confirmación'}</button>}
+            {mode === 'signup' && email.trim() && <button type="button" disabled={loading} onClick={resendConfirmation} className="w-full rounded-full border border-emerald-700 px-5 py-3 text-sm font-bold text-emerald-800 disabled:opacity-50">{loading ? 'Enviando…' : 'Reenviar correo de confirmación'}</button>}
             <button disabled={loading} type="submit" className="w-full rounded-full bg-[#263238] px-5 py-3 font-bold text-white transition hover:bg-emerald-800 disabled:opacity-60">{loading ? 'Un momento…' : mode === 'signup' ? 'Crear mi espacio familiar' : 'Entrar a mi familia'}</button>
           </form>
           <p className="mt-5 text-center text-xs leading-5 text-slate-500">Al crear una cuenta, el adulto responsable será el administrador inicial del espacio familiar.</p>
