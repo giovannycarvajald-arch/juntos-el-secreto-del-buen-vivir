@@ -145,6 +145,21 @@ export default function FamilyDashboardPage() {
           </div>
         </section>
 
+        <section className="mt-8 grid gap-4 sm:grid-cols-2">
+          <Link href="/familia/retos" className="group rounded-3xl bg-[#FFF0C2] p-6 shadow-soft transition hover:-translate-y-0.5 hover:shadow-lg">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl">⭐</span>
+            <h2 className="mt-4 text-xl font-black">Retos diarios</h2>
+            <p className="mt-1 text-sm leading-6 text-amber-950/80">Pequeñas misiones para jugar, conversar y sumar puntos en familia.</p>
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-amber-900">Ver retos <span aria-hidden="true">→</span></span>
+          </Link>
+          <div className="rounded-3xl bg-white p-6 shadow-soft">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#DDF4E7] text-2xl">🏆</span>
+            <h2 className="mt-4 text-xl font-black">Puntos y logros</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">Cada reto completado reconoce el esfuerzo y la colaboración de los integrantes.</p>
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-800">Se acumulan automáticamente</span>
+          </div>
+        </section>
+
         <section className="mt-8">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div><p className="text-xs font-black uppercase tracking-[.16em] text-[#ff8066]">Nuestro equipo</p><h2 className="mt-1 text-2xl font-black sm:text-3xl">Las personas que hacen JUNTOS</h2><p className="mt-1 text-sm text-slate-500">Cada integrante tiene su propio perfil dentro de la familia.</p></div>
