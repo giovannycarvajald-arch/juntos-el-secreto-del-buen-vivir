@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft, Heart, Users, UserPlus, LogOut, Sparkles, Baby, ShieldCheck, LoaderCircle, House, Smile } from 'lucide-react';
+import { Heart, Users, UserPlus, LogOut, ShieldCheck, LoaderCircle } from 'lucide-react';
 
 type Member = {
   id: string;
