@@ -4,7 +4,7 @@ import { FormEvent,useCallback,useEffect,useMemo,useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft,Gift,Heart,LoaderCircle,Plus,Star,Trophy,CheckCircle2,Clock3,XCircle } from 'lucide-react';
+import { ArrowLeft,Gift,Heart,LoaderCircle,Plus,Star,Trophy,CheckCircle2,XCircle } from 'lucide-react';
 
 type Member={id:string;display_name:string;avatar_emoji:string;role:'parent'|'child'};
 type Reward={id:string;title:string;description:string|null;points_cost:number;is_active:boolean};
@@ -12,7 +12,7 @@ type Point={member_id:string;direction:'earned'|'redeemed'|'adjustment';points:n
 type Redemption={id:string;reward_id:string;member_id:string;points_cost:number;status:'pending'|'approved'|'rejected';requested_at:string};
 export default function FamilyRewardsPage(){
  const router=useRouter();
- const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[familyId,setFamilyId]=useState(''),[members,setMembers]=useState<Member[]>([]),[rewards,setRewards]=useState<Reward[]>([]),[points,setPoints]=useState<Point[]>([]),[redemptions,setRedemptions]=useState<Redemption[]>([]);
+ const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[members,setMembers]=useState<Member[]>([]),[rewards,setRewards]=useState<Reward[]>([]),[points,setPoints]=useState<Point[]>([]),[redemptions,setRedemptions]=useState<Redemption[]>([]);
  const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[cost,setCost]=useState('50'),[selectedMembers,setSelectedMembers]=useState<Record<string,string>>({});
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[showForm,setShowForm]=useState(false);
  const load=useCallback(async()=>{
@@ -21,7 +21,7 @@ export default function FamilyRewardsPage(){
   const {data:own,error:ownError}=await db.from('family_members').select('family_id,role').eq('auth_user_id',auth.user.id).eq('is_active',true).limit(1).maybeSingle();
   if(ownError||!own){setError(ownError?.message||'No encontramos tu perfil familiar.');setLoading(false);return;}
   if(own.role!=='parent'){setError('Este espacio está disponible para el adulto administrador.');setLoading(false);return;}
-  const fid=own.family_id as string;setFamilyId(fid);
+  const fid=own.family_id as string;
   const [m,r,p,d]=await Promise.all([
    db.from('family_members').select('id,display_name,avatar_emoji,role').eq('family_id',fid).eq('is_active',true).order('created_at'),
    db.from('rewards').select('id,title,description,points_cost,is_active').eq('family_id',fid).eq('is_active',true).order('created_at',{ascending:false}),
