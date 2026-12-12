@@ -7,60 +7,8 @@ import { createClient } from '@/lib/supabase/client';
 import { ArrowLeft, Brain, CheckCircle2, Clock3, Crown, Heart, HelpCircle, LoaderCircle, RotateCcw, ShieldQuestion, Sparkles, Trophy, Users, XCircle } from 'lucide-react';
 
 type Member={id:string;display_name:string;avatar_emoji:string;role:'parent'|'child'};
-type Category='Cultura general'|'Deportes'|'Películas animadas'|'Geografía'|'Banderas'|'Series infantiles';
-type Question={id:string;category:Category;difficulty:1|2|3;prompt:string;options:string[];answer:number;explanation:string};
-const categories:Category[]=['Cultura general','Deportes','Películas animadas','Geografía','Banderas','Series infantiles'];
-const icons:Record<Category,string>={'Cultura general':'🧠','Deportes':'⚽','Películas animadas':'🎬','Geografía':'🌎','Banderas':'🚩','Series infantiles':'📺'};
-const bank:Question[]=[
-{id:'cg1',category:'Cultura general',difficulty:1,prompt:'¿Cuántos días tiene una semana?',options:['5','6','7','8'],answer:2,explanation:'Una semana tiene siete días.'},
-{id:'cg2',category:'Cultura general',difficulty:1,prompt:'¿Qué animal es conocido como el rey de la selva?',options:['Elefante','León','Tigre','Jirafa'],answer:1,explanation:'El león es conocido popularmente como el rey de la selva.'},
-{id:'cg3',category:'Cultura general',difficulty:1,prompt:'¿Cuántos colores tiene el arcoíris tradicionalmente?',options:['5','6','7','8'],answer:2,explanation:'Tradicionalmente se distinguen siete colores.'},
-{id:'cg4',category:'Cultura general',difficulty:2,prompt:'¿Qué órgano bombea la sangre por el cuerpo?',options:['Pulmón','Cerebro','Corazón','Estómago'],answer:2,explanation:'El corazón impulsa la sangre a través del sistema circulatorio.'},
-{id:'cg5',category:'Cultura general',difficulty:2,prompt:'¿Cuál es el material natural más duro?',options:['Cuarzo','Diamante','Granito','Hierro'],answer:1,explanation:'El diamante es el mineral natural de mayor dureza en la escala de Mohs.'},
-{id:'cg6',category:'Cultura general',difficulty:2,prompt:'¿Qué gas necesitan las personas para respirar?',options:['Oxígeno','Helio','Hidrógeno','Nitrógeno puro'],answer:0,explanation:'El oxígeno es necesario para la respiración celular humana.'},
-{id:'cg7',category:'Cultura general',difficulty:3,prompt:'¿Cuántos lados tiene un dodecágono?',options:['10','11','12','14'],answer:2,explanation:'Un dodecágono es un polígono de doce lados.'},
-{id:'cg8',category:'Cultura general',difficulty:3,prompt:'¿Qué instrumento mide la presión atmosférica?',options:['Termómetro','Barómetro','Anemómetro','Higrómetro'],answer:1,explanation:'El barómetro mide la presión atmosférica.'},
-{id:'dp1',category:'Deportes',difficulty:1,prompt:'¿Cuántos jugadores de un equipo de fútbol están en el campo al comenzar?',options:['9','10','11','12'],answer:2,explanation:'Cada equipo comienza con once jugadores en el terreno de juego.'},
-{id:'dp2',category:'Deportes',difficulty:1,prompt:'¿Con qué deporte se relaciona Wimbledon?',options:['Fútbol','Tenis','Golf','Rugby'],answer:1,explanation:'Wimbledon es uno de los torneos más famosos del tenis.'},
-{id:'dp3',category:'Deportes',difficulty:1,prompt:'¿Qué objeto se golpea con una raqueta en el bádminton?',options:['Pelota de goma','Disco','Volante','Aro'],answer:2,explanation:'En bádminton se utiliza un volante, también llamado pluma.'},
-{id:'dp4',category:'Deportes',difficulty:2,prompt:'¿Cada cuántos años se celebran normalmente los Juegos Olímpicos de verano?',options:['2','3','4','5'],answer:2,explanation:'Los Juegos Olímpicos de verano se celebran cada cuatro años.'},
-{id:'dp5',category:'Deportes',difficulty:2,prompt:'¿En qué deporte se utiliza la expresión “home run”?',options:['Béisbol','Baloncesto','Voleibol','Ciclismo'],answer:0,explanation:'El home run es una jugada del béisbol.'},
-{id:'dp6',category:'Deportes',difficulty:2,prompt:'¿Cuántos puntos vale un tiro libre en baloncesto?',options:['1','2','3','4'],answer:0,explanation:'Un tiro libre convertido vale un punto.'},
-{id:'dp7',category:'Deportes',difficulty:3,prompt:'¿En qué país se originó el judo?',options:['China','Japón','Corea del Sur','Tailandia'],answer:1,explanation:'El judo fue creado en Japón por Jigoro Kano.'},
-{id:'dp8',category:'Deportes',difficulty:3,prompt:'¿Qué distancia tiene una maratón oficial?',options:['21,097 km','30 km','42,195 km','50 km'],answer:2,explanation:'La distancia oficial de una maratón es 42,195 kilómetros.'},
-{id:'pa1',category:'Películas animadas',difficulty:1,prompt:'¿Cómo se llama el muñeco de nieve de Frozen?',options:['Kristoff','Olaf','Sven','Hans'],answer:1,explanation:'Olaf es el simpático muñeco de nieve de Frozen.'},
-{id:'pa2',category:'Películas animadas',difficulty:1,prompt:'¿Qué tipo de pez es Nemo?',options:['Pez payaso','Tiburón','Pez globo','Caballito de mar'],answer:0,explanation:'Nemo es un pez payaso.'},
-{id:'pa3',category:'Películas animadas',difficulty:1,prompt:'¿Cómo se llama el vaquero de Toy Story?',options:['Buzz','Rex','Woody','Andy'],answer:2,explanation:'Woody es el vaquero protagonista de Toy Story.'},
-{id:'pa4',category:'Películas animadas',difficulty:2,prompt:'¿En qué película aparece el reino de Arendelle?',options:['Moana','Frozen','Enredados','Valiente'],answer:1,explanation:'Arendelle es el reino ficticio de Frozen.'},
-{id:'pa5',category:'Películas animadas',difficulty:2,prompt:'¿Cómo se llama la familia de superhéroes de Los Increíbles?',options:['Los Parr','Los Madrigal','Los Mitchell','Los Rivera'],answer:0,explanation:'La familia protagonista se apellida Parr.'},
-{id:'pa6',category:'Películas animadas',difficulty:2,prompt:'¿Qué emoción es de color amarillo en Intensamente?',options:['Tristeza','Furia','Alegría','Temor'],answer:2,explanation:'Alegría se representa de color amarillo.'},
-{id:'pa7',category:'Películas animadas',difficulty:3,prompt:'¿Cómo se llama el dragón de la película Cómo entrenar a tu dragón?',options:['Furia Nocturna','Chimuelo','Desdentao','Tormenta'],answer:1,explanation:'En español latino, el dragón protagonista se llama Chimuelo.'},
-{id:'pa8',category:'Películas animadas',difficulty:3,prompt:'¿En qué país está ambientada principalmente la historia de Coco?',options:['España','Colombia','México','Perú'],answer:2,explanation:'Coco está inspirada en tradiciones mexicanas, especialmente el Día de Muertos.'},
-{id:'ge1',category:'Geografía',difficulty:1,prompt:'¿Cuál es el océano más grande del planeta?',options:['Atlántico','Índico','Ártico','Pacífico'],answer:3,explanation:'El océano Pacífico es el más extenso.'},
-{id:'ge2',category:'Geografía',difficulty:1,prompt:'¿En qué continente está Colombia?',options:['Europa','América del Sur','Asia','África'],answer:1,explanation:'Colombia está ubicada en América del Sur.'},
-{id:'ge3',category:'Geografía',difficulty:1,prompt:'¿Cuál es la capital de Francia?',options:['Roma','Madrid','París','Lisboa'],answer:2,explanation:'La capital de Francia es París.'},
-{id:'ge4',category:'Geografía',difficulty:2,prompt:'¿Cuál es el río más largo de Sudamérica?',options:['Orinoco','Paraná','Amazonas','Magdalena'],answer:2,explanation:'El Amazonas es el río más largo y caudaloso de Sudamérica.'},
-{id:'ge5',category:'Geografía',difficulty:2,prompt:'¿En qué continente se encuentra Egipto?',options:['Asia','África','Europa','Oceanía'],answer:1,explanation:'La mayor parte de Egipto está en el noreste de África.'},
-{id:'ge6',category:'Geografía',difficulty:2,prompt:'¿Cuál es la montaña más alta del mundo sobre el nivel del mar?',options:['K2','Aconcagua','Everest','Kilimanjaro'],answer:2,explanation:'El monte Everest es la cumbre más alta sobre el nivel del mar.'},
-{id:'ge7',category:'Geografía',difficulty:3,prompt:'¿Cuál de estos países no tiene salida al mar?',options:['Ecuador','Bolivia','Chile','Perú'],answer:1,explanation:'Bolivia es un país sin litoral marítimo.'},
-{id:'ge8',category:'Geografía',difficulty:3,prompt:'¿Cuál es la capital de Australia?',options:['Sídney','Melbourne','Canberra','Perth'],answer:2,explanation:'La capital de Australia es Canberra.'},
-{id:'ba1',category:'Banderas',difficulty:1,prompt:'¿Qué colores tiene la bandera de Colombia?',options:['Verde, blanco y rojo','Amarillo, azul y rojo','Azul y blanco','Rojo y blanco'],answer:1,explanation:'La bandera colombiana tiene franjas amarilla, azul y roja.'},
-{id:'ba2',category:'Banderas',difficulty:1,prompt:'¿Qué figura aparece en el centro de la bandera de Canadá?',options:['Una estrella','Una hoja de arce','Un sol','Un águila'],answer:1,explanation:'La bandera canadiense tiene una hoja de arce roja.'},
-{id:'ba3',category:'Banderas',difficulty:1,prompt:'¿Qué colores tiene la bandera de Japón?',options:['Blanco y un círculo rojo','Azul y amarillo','Verde y blanco','Rojo y negro'],answer:0,explanation:'La bandera japonesa es blanca con un disco rojo en el centro.'},
-{id:'ba4',category:'Banderas',difficulty:2,prompt:'¿Qué país tiene una bandera con una cruz blanca sobre fondo rojo?',options:['Suiza','Grecia','Portugal','Irlanda'],answer:0,explanation:'La bandera de Suiza tiene una cruz blanca sobre fondo rojo.'},
-{id:'ba5',category:'Banderas',difficulty:2,prompt:'¿Qué país tiene una bandera con un cedro en el centro?',options:['Líbano','Turquía','Marruecos','Túnez'],answer:0,explanation:'La bandera del Líbano muestra un cedro verde.'},
-{id:'ba6',category:'Banderas',difficulty:2,prompt:'¿Cuál de estos países tiene una bandera con una rueda de 24 radios?',options:['India','Bangladés','Pakistán','Nepal'],answer:0,explanation:'La bandera de India tiene la rueda Ashoka de 24 radios.'},
-{id:'ba7',category:'Banderas',difficulty:3,prompt:'¿Qué país tiene una bandera nacional que no es rectangular ni cuadrada?',options:['Bután','Nepal','Sri Lanka','Camboya'],answer:1,explanation:'La bandera de Nepal tiene dos formas triangulares unidas.'},
-{id:'ba8',category:'Banderas',difficulty:3,prompt:'¿Qué país tiene una bandera con un dragón blanco sobre fondo rojo?',options:['Gales','Bután','China','Mongolia'],answer:1,explanation:'La bandera de Bután muestra un dragón blanco llamado Druk.'},
-{id:'si1',category:'Series infantiles',difficulty:1,prompt:'¿Cómo se llama el mejor amigo de Bob Esponja, una estrella de mar?',options:['Calamardo','Patricio','Arenita','Don Cangrejo'],answer:1,explanation:'Patricio Estrella es el mejor amigo de Bob Esponja.'},
-{id:'si2',category:'Series infantiles',difficulty:1,prompt:'¿Qué herramienta suele usar Dora la Exploradora para orientarse?',options:['Una brújula mágica','Un mapa','Un telescopio','Un reloj'],answer:1,explanation:'Mapa es uno de los personajes y herramientas que acompaña a Dora.'},
-{id:'si3',category:'Series infantiles',difficulty:1,prompt:'¿Cómo se llama el cachorro policía de Paw Patrol?',options:['Marshall','Peppa','Bluey','Pocoyó'],answer:0,explanation:'Marshall es el dálmata bombero y rescatista de Paw Patrol.'},
-{id:'si4',category:'Series infantiles',difficulty:2,prompt:'¿De qué color es el personaje principal de Bluey?',options:['Naranja','Azul','Morado','Verde'],answer:1,explanation:'Bluey es una perrita azul de raza boyero australiano.'},
-{id:'si5',category:'Series infantiles',difficulty:2,prompt:'¿Cómo se llama el cerdito protagonista de Peppa Pig?',options:['George','Pedro','Danny','Suzy'],answer:0,explanation:'George es el hermano menor de Peppa.'},
-{id:'si6',category:'Series infantiles',difficulty:2,prompt:'¿Qué tipo de animal es Pocoyó?',options:['Un gato','Un niño','Un oso','Un conejo'],answer:1,explanation:'Pocoyó es un niño pequeño vestido de azul.'},
-{id:'si7',category:'Series infantiles',difficulty:3,prompt:'¿Cómo se llama la hermana menor de Bluey?',options:['Chloe','Bingo','Muffin','Coco'],answer:1,explanation:'Bingo es la hermana menor de Bluey.'},
-{id:'si8',category:'Series infantiles',difficulty:3,prompt:'En La casa de Mickey Mouse, ¿cómo se llama el perro de Mickey?',options:['Pluto','Goofy','Chip','Dale'],answer:0,explanation:'Pluto es el perro de Mickey Mouse.'}
-];
+import { bank, categories, type Category, type Question } from './question-bank';
+
 
 const ladder=[100,200,300,500,1000,2000,4000,8000];
 const placementPoints=[40,35,30,25,20,15,10,5];
