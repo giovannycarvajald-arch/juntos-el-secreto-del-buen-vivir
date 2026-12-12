@@ -10,6 +10,7 @@ type Member={id:string;display_name:string;avatar_emoji:string;role:'parent'|'ch
 import { bank, categories, type Category, type Question } from './question-bank';
 
 
+const icons:Record<Category,string>={'Cultura general':'🧠','Deportes':'⚽','Películas animadas':'🎬','Geografía':'🌎','Banderas':'🚩','Series infantiles':'📺'};
 const ladder=[100,200,300,500,1000,2000,4000,8000];
 const placementPoints=[40,35,30,25,20,15,10,5];
 const letters=['A','B','C','D'];
