@@ -124,7 +124,7 @@ export default function GranRetoPage(){
 
  function nextStep(){
   if(!locked)return;
-  if(gameMode==='individual' && round===questions.length-1){
+  if(gameMode==='individual' && round===(playerQuestionSets[activePlayer?.id||'']||[]).length-1){
    if(turn<players.length-1){
     setTurn(v=>v+1);setRound(0);setChoice(null);setLocked(false);setHiddenOptions([]);
     setUsedFifty(false);setUsedHelp(false);setHelpOpen(false);
