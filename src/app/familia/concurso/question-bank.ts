@@ -166,7 +166,7 @@ const data:Record<Category,Row[]>={
 'Series infantiles':[
 ['¿Cómo se llama la estrella de mar amiga de Bob Esponja?',1,['Calamardo','Patricio','Arenita','Don Cangrejo'],1,'Patricio Estrella es el mejor amigo de Bob Esponja.'],
 ['¿Qué herramienta acompaña a Dora la Exploradora?',1,['Un mapa','Una lupa','Un reloj','Una brújula'],0,'Mapa es un personaje que ayuda a Dora a encontrar el camino.'],
-['¿Cómo se llama el cachorro dálmata de Paw Patrol?',1,['Marshall','Chase','Rubble','Rocky'],0,'Marshall es el dálmata bombero de la Patrulla Canina.'],
+['¿Cómo se llama el cachorro dálmata bombero de Paw Patrol?',1,['Marshall','Chase','Rubble','Rocky'],0,'Marshall es el dálmata bombero de la Patrulla Canina.'],
 ['¿Qué animal es Peppa?',1,['Una vaca','Una cerdita','Una oveja','Una perrita'],1,'Peppa Pig es una cerdita protagonista de la serie.'],
 ['¿De qué color es Bluey?',1,['Azul','Rojo','Verde','Amarillo'],0,'Bluey es una perrita azul de raza boyero australiano.'],
 ['¿Cómo se llama el hermano menor de Peppa?',1,['George','Pedro','Danny','Candy'],0,'George es el hermano pequeño de Peppa.'],
@@ -175,7 +175,7 @@ const data:Record<Category,Row[]>={
 ['¿Qué personaje de Plaza Sésamo es un monstruo azul y peludo?',1,['Elmo','Beto','Comegalletas','Óscar'],2,'El Monstruo Comegalletas es azul y le encantan las galletas.'],
 ['¿Qué animal es Daniel, el protagonista de Daniel Tigre?',1,['Un tigre','Un león','Un oso','Un zorro'],0,'Daniel Tigre es un pequeño tigre.'],
 ['¿Cómo se llama la hermana menor de Bluey?',2,['Chloe','Bingo','Muffin','Indy'],1,'Bingo es la hermana menor de Bluey.'],
-['¿Qué profesión tiene Chase en Paw Patrol?',2,['Bombero','Policía','Constructor','Piloto'],1,'Chase es el cachorro policía de la Patrulla Canina.'],
+['¿Cómo se llama el cachorro policía de Paw Patrol?',2,['Marshall','Rubble','Chase','Rocky'],2,'Chase es el cachorro policía de la Patrulla Canina.'],
 ['¿Cómo se llama el cangrejo dueño del Crustáceo Cascarudo?',2,['Larry','Don Cangrejo','Calamardo','Plankton'],1,'Don Cangrejo es el propietario del restaurante.'],
 ['¿Qué tipo de animal es Pajaroto en Pocoyó?',2,['Un pájaro','Un perro','Un mono','Un pez'],0,'Pajaroto es un pájaro alto y dormilón que aparece en la serie.'],
 ['¿Qué animal es Masha en Masha y el Oso?',2,['Una niña humana','Una zorra','Una osa','Una coneja'],0,'Masha es una niña que vive aventuras con un oso.'],
