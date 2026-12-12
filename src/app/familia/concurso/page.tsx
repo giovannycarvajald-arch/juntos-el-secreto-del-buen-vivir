@@ -53,8 +53,9 @@ export default function GranRetoPage(){
  },[router]);
  useEffect(()=>{void load();},[load]);
 
- const current=gameMode==='individual'?(playerQuestionSets[players[turn]?.id||'']||[])[round]:questions[round];
  const activePlayer=players[turn];
+ const activeQuestions=gameMode==='individual'?(playerQuestionSets[activePlayer?.id||'']||[]):questions;
+ const current=activeQuestions[round];
  const scoreList=useMemo(()=>players.map(p=>({member:p,score:scores[p.id]||0})).sort((a,b)=>b.score-a.score),[players,scores]);
 
  function startGame(){
@@ -124,7 +125,7 @@ export default function GranRetoPage(){
 
  function nextStep(){
   if(!locked)return;
-  if(gameMode==='individual' && round===(playerQuestionSets[activePlayer?.id||'']||[]).length-1){
+  if(gameMode==='individual' && round===activeQuestions.length-1){
    if(turn<players.length-1){
     setTurn(v=>v+1);setRound(0);setChoice(null);setLocked(false);setHiddenOptions([]);
     setUsedFifty(false);setUsedHelp(false);setHelpOpen(false);
@@ -177,6 +178,7 @@ export default function GranRetoPage(){
    <aside className="space-y-4"><div className="rounded-3xl bg-[#FFF0C2] p-6"><h3 className="text-lg font-black">Cómo se juega</h3><ul className="mt-3 space-y-3 text-sm leading-6 text-amber-950/85"><li>1. En modo individual, cada persona completa su propia ronda de ocho preguntas.</li><li>2. En modo grupo, todos colaboran y responden por turnos.</li><li>3. Al finalizar, los puntos se asignan según la posición: 40, 35, 30, 25, 20, 15, 10 o 5.</li><li>4. Al terminar, pueden guardar los resultados en el marcador familiar.</li></ul></div><div className="rounded-3xl bg-[#DDF4E7] p-6"><h3 className="font-black">Temas disponibles</h3><div className="mt-3 grid grid-cols-2 gap-3">{categories.map(c=><div key={c} className="flex items-center gap-2 text-sm font-semibold"><span>{icons[c]}</span>{c}</div>)}</div></div><div className="rounded-3xl bg-white p-6 shadow-soft"><div className="flex items-center gap-3"><ShieldQuestion className="text-emerald-700"/><div><h3 className="font-black">Comodines</h3><p className="text-sm text-slate-500">Una ayuda de cada tipo por partida.</p></div></div><p className="mt-3 text-sm leading-6 text-slate-600">50/50 elimina dos opciones incorrectas y “Ayuda familiar” permite conversar antes de responder.</p></div></aside>
   </div>}
 
+  {stage==='playing'&&(!current||!activePlayer)&&<section className="mt-7 rounded-3xl bg-white p-6 text-center shadow-soft"><h2 className="text-xl font-black">No pudimos cargar la siguiente pregunta</h2><p className="mt-2 text-sm text-slate-600">La partida quedó en un estado incompleto. Reinicia la partida para volver a seleccionar los participantes y continuar.</p><button onClick={restart} className="mt-5 rounded-full bg-[#263238] px-6 py-3 font-bold text-white">Volver a configurar el concurso</button></section>}
   {stage==='playing'&&current&&activePlayer&&<div className="mt-7 grid gap-5 lg:grid-cols-[1fr_300px]">
    <section className="rounded-3xl bg-white p-5 shadow-soft sm:p-7">
     <div className="flex flex-wrap items-center justify-between gap-3"><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-800">Pregunta {round+1} de 8 {gameMode==='individual'?'· Ronda '+(turn+1)+' de '+players.length:''}</span><span className="rounded-full bg-[#FFF0C2] px-3 py-1.5 text-sm font-black text-amber-900">Valor de la respuesta: {ladder[round].toLocaleString('es-CO')} pts</span></div>
