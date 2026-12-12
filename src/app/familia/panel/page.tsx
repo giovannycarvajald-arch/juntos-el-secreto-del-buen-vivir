@@ -158,6 +158,12 @@ export default function FamilyDashboardPage() {
             <p className="mt-1 text-sm leading-6 text-slate-600">Dejen que el azar elija una actividad sorpresa para compartir juntos.</p>
             <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-800">Girar la ruleta <span aria-hidden="true">→</span></span>
           </Link>
+          <Link href="/familia/concurso" className="group rounded-3xl bg-[#FFF0C2] p-6 shadow-soft transition hover:-translate-y-0.5 hover:shadow-lg">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl">🏆</span>
+            <h2 className="mt-4 text-xl font-black">El gran reto millonario</h2>
+            <p className="mt-1 text-sm leading-6 text-amber-950/80">Un concurso de seis categorías para jugar por turnos y poner a prueba lo que sabemos.</p>
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-amber-900">¡Jugar en familia! <span aria-hidden="true">→</span></span>
+          </Link>
           <Link href="/familia/preguntas" className="group rounded-3xl bg-[#DDF4E7] p-6 shadow-soft transition hover:-translate-y-0.5 hover:shadow-lg">
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl">💬</span>
             <h2 className="mt-4 text-xl font-black">Preguntas familiares</h2>
