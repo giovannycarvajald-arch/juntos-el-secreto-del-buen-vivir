@@ -18,6 +18,19 @@ const ideas=[
 {title:'Cuento compartido',description:'Inventen una historia entre todos. Cada integrante agrega una frase para continuar la aventura.',category:categories[4],minutes:15,points:20},
 {title:'Ayudantes por un día',description:'Elijan una pequeña tarea del hogar y complétenla juntos como equipo.',category:categories[5],minutes:15,points:15},
 {title:'Foto para el álbum familiar',description:'Tómense una fotografía juntos, entren al Álbum de recuerdos de JUNTOS y guárdenla con un título y una pequeña historia de ese momento.',category:'Recuerdos',minutes:10,points:20}
+{title:"La entrevista curiosa",description:"Por turnos, cada persona entrevista a otra con tres preguntas divertidas y luego comparte algo nuevo que descubrió.",category:"Conexión familiar",minutes:15,points:20},
+{title:"El agradecimiento secreto",description:"Cada integrante escribe o dibuja una nota de agradecimiento para alguien de la familia y se la entrega como sorpresa.",category:"Amabilidad",minutes:15,points:20},
+{title:"Búsqueda del tesoro",description:"Escondan un objeto seguro y den pistas por turnos para que los demás lo encuentren.",category:"Creatividad",minutes:20,points:25},
+{title:"Olimpiadas de sala",description:"Inventen tres pruebas sencillas y seguras, como equilibrio, lanzar medias a una cesta o caminar como animales.",category:"Movimiento",minutes:20,points:25},
+{title:"Cocineros en equipo",description:"Preparen juntos una merienda sencilla. Cada persona tendrá una tarea segura según su edad.",category:"Hogar",minutes:25,points:25},
+{title:"Palabra nueva del día",description:"Aprendan una palabra nueva, expliquen qué significa y cada uno invente una frase para usarla.",category:"Aprendizaje",minutes:10,points:15},
+{title:"Dibujo a ciegas",description:"Dibujen un objeto sin mirar el papel y después compartan sus obras y las historias detrás de ellas.",category:"Creatividad",minutes:15,points:20},
+{title:"El guía y el explorador",description:"En un espacio despejado, guíen a un familiar con instrucciones sencillas para llegar a un objeto, sin correr y con cuidado.",category:"Conexión familiar",minutes:10,points:15},
+{title:"Cadena de cumplidos",description:"En ronda, cada persona dice algo que admira o valora de quien tiene a su lado.",category:"Amabilidad",minutes:10,points:15},
+{title:"Detectives de la naturaleza",description:"Observen desde un lugar seguro plantas, nubes o aves y dibujen o nombren cinco detalles que normalmente pasan inadvertidos.",category:"Aprendizaje",minutes:20,points:20},
+{title:"Inventores recicladores",description:"Usen cajas o materiales limpios reutilizables para crear un objeto imaginario y expliquen para qué serviría.",category:"Creatividad",minutes:25,points:25},
+{title:"Estiramiento en familia",description:"Hagan una pausa activa con movimientos suaves y estiramientos cómodos para cada integrante, sin forzar el cuerpo.",category:"Movimiento",minutes:10,points:15},
+{title:"Orden relámpago musical",description:"Pongan una canción y organicen juntos un pequeño espacio antes de que termine. Cada quien elige una tarea sencilla.",category:"Hogar",minutes:15,points:20},
 ];
 function todayLocal(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
 
