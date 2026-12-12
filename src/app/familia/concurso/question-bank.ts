@@ -1,7 +1,7 @@
 export type Category='Cultura general'|'Deportes'|'Películas animadas'|'Geografía'|'Banderas'|'Series infantiles';
 export type Question={id:string;category:Category;difficulty:1|2|3;prompt:string;options:string[];answer:number;explanation:string};
 export const categories:Category[]=['Cultura general','Deportes','Películas animadas','Geografía','Banderas','Series infantiles'];
-type Row=[string,1|2|3,string,string[],number,string];
+type Row=[string,1|2|3,string[],number,string];
 const data:Record<Category,Row[]>={
 'Cultura general':[
 ['¿Cuántos planetas tiene el sistema solar?',1,['7','8','9','10'],1,'El sistema solar tiene ocho planetas reconocidos.'],
@@ -196,4 +196,4 @@ const data:Record<Category,Row[]>={
 ['¿Qué animal es Boots, el compañero de Dora?',3,['Un mono','Un zorro','Un oso','Un perro'],0,'Boots es un mono que acompaña a Dora en sus aventuras.']
 ]
 };
-export const bank:Question[]=categories.flatMap((category)=>data[category].map(([id,difficulty,prompt,options,answer,explanation],index)=>({id:category.slice(0,2).toLowerCase()+String(index+1).padStart(2,'0'),category,difficulty,prompt,options,answer,explanation})));
+export const bank:Question[]=categories.flatMap((category)=>data[category].map(([prompt,difficulty,options,answer,explanation],index)=>({id:category.slice(0,2).toLowerCase()+String(index+1).padStart(2,'0'),category,difficulty,prompt,options,answer,explanation})));
