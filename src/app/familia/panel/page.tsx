@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { Heart, Users, UserPlus, LogOut, ShieldCheck, LoaderCircle } from 'lucide-react';
+import { Heart, Users, UserPlus, LogOut, ShieldCheck, LoaderCircle, Pencil, X, Check } from 'lucide-react';
 
 type Member = {
   id: string;
@@ -31,6 +31,9 @@ export default function FamilyDashboardPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [editingMemberId, setEditingMemberId] = useState('');
+  const [editDisplayName, setEditDisplayName] = useState('');
+  const [editAvatar, setEditAvatar] = useState('😊');
 
   const loadFamily = useCallback(async () => {
     setLoading(true);
@@ -105,6 +108,26 @@ export default function FamilyDashboardPage() {
     setShowForm(false);
     setNotice('¡Integrante agregado a la familia!');
     setSaving(false);
+    await loadFamily();
+  }
+
+  function startEditMember(member: Member) {
+    setEditingMemberId(member.id);
+    setEditDisplayName(member.display_name);
+    setEditAvatar(member.avatar_emoji);
+    setError(''); setNotice('');
+  }
+
+  async function saveMemberChanges(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cleanName = editDisplayName.trim();
+    if (!cleanName) { setError('Escribe el nombre del integrante.'); return; }
+    if (!editingMemberId) return;
+    setSaving(true); setError(''); setNotice('');
+    const supabase = createClient();
+    const { error: updateError } = await supabase.from('family_members').update({ display_name: cleanName, avatar_emoji: editAvatar }).eq('id', editingMemberId).eq('family_id', familyId);
+    if (updateError) { setError(updateError.message); setSaving(false); return; }
+    setEditingMemberId(''); setNotice('¡Perfil familiar actualizado!'); setSaving(false);
     await loadFamily();
   }
 
@@ -221,8 +244,13 @@ export default function FamilyDashboardPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{members.map(member=><article key={member.id} className="rounded-3xl bg-white p-5 shadow-soft">
               <div className="flex items-center gap-4"><span className="grid h-16 w-16 place-items-center rounded-2xl bg-[#fff0c2] text-3xl">{member.avatar_emoji}</span><div className="min-w-0"><h3 className="truncate text-lg font-black">{member.display_name}</h3><span className={`mt-1 inline-flex rounded-full px-3 py-1 text-xs font-bold ${member.role==='parent'?'bg-violet-50 text-violet-800':'bg-emerald-50 text-emerald-800'}`}>{member.role==='parent'?'Adulto':'Niño o niña'}</span></div></div>
               <div className="mt-4 flex items-center gap-2 text-xs text-slate-500"><ShieldCheck size={14} className="text-emerald-700"/> Perfil administrado por la familia</div>
-            </article>)}</div>
-          }
+              {editingMemberId===member.id ? <form onSubmit={saveMemberChanges} className="mt-4 rounded-2xl bg-[#fff9f0] p-4">
+                <label className="block text-sm font-bold">Nombre<input required maxLength={60} value={editDisplayName} onChange={e=>setEditDisplayName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-emerald-600"/></label>
+                <p className="mt-4 text-sm font-bold">Elige un icono</p>
+                <div className="mt-2 flex flex-wrap gap-2">{avatars.map(item=><button key={item} type="button" aria-label={`Avatar ${item}`} onClick={()=>setEditAvatar(item)} className={`grid h-10 w-10 place-items-center rounded-xl border text-xl ${editAvatar===item?'border-emerald-600 bg-emerald-50':'border-slate-200 bg-white'}`}>{item}</button>)}</div>
+                <div className="mt-4 flex gap-2"><button type="submit" disabled={saving} className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-emerald-800 px-3 py-2 text-sm font-bold text-white disabled:opacity-50"><Check size={15}/>{saving?'Guardando…':'Guardar'}</button><button type="button" onClick={()=>setEditingMemberId('')} className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-600"><X size={15}/>Cancelar</button></div>
+              </form> : <button type="button" onClick={()=>startEditMember(member)} className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-700 px-4 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-50"><Pencil size={14}/>Editar nombre e icono</button>}
+            </article>)}</div>      }
         </section>
 
         <section className="mt-9 rounded-3xl bg-[#FFF0C2] p-6 sm:p-7">
