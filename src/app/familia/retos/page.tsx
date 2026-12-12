@@ -17,7 +17,7 @@ const ideas=[
 {title:'Baile congelado',description:'Pongan una canción, bailen y quédense quietos cuando la música se detenga.',category:categories[2],minutes:15,points:20},
 {title:'Cuento compartido',description:'Inventen una historia entre todos. Cada integrante agrega una frase para continuar la aventura.',category:categories[4],minutes:15,points:20},
 {title:'Ayudantes por un día',description:'Elijan una pequeña tarea del hogar y complétenla juntos como equipo.',category:categories[5],minutes:15,points:15},
-{title:'Foto para el álbum familiar',description:'Tómense una fotografía juntos, entren al Álbum de recuerdos de JUNTOS y guárdenla con un título y una pequeña historia de ese momento.',category:'Recuerdos',minutes:10,points:20}
+{title:'Foto para el álbum familiar',description:'Tómense una fotografía juntos, entren al Álbum de recuerdos de JUNTOS y guárdenla con un título y una pequeña historia de ese momento.',category:'Recuerdos',minutes:10,points:20},
 {title:"La entrevista curiosa",description:"Por turnos, cada persona entrevista a otra con tres preguntas divertidas y luego comparte algo nuevo que descubrió.",category:"Conexión familiar",minutes:15,points:20},
 {title:"El agradecimiento secreto",description:"Cada integrante escribe o dibuja una nota de agradecimiento para alguien de la familia y se la entrega como sorpresa.",category:"Amabilidad",minutes:15,points:20},
 {title:"Búsqueda del tesoro",description:"Escondan un objeto seguro y den pistas por turnos para que los demás lo encuentren.",category:"Creatividad",minutes:20,points:25},
