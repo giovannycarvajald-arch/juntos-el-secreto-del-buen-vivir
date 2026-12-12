@@ -62,7 +62,7 @@ const bank:Question[]=[
 {id:'si8',category:'Series infantiles',difficulty:3,prompt:'En La casa de Mickey Mouse, ¿cómo se llama el perro de Mickey?',options:['Pluto','Goofy','Chip','Dale'],answer:0,explanation:'Pluto es el perro de Mickey Mouse.'}
 ];
 
-const ladder=[100,200,300,500,1000,2000,4000,8000,15000,30000];
+const ladder=[100,200,300,500,1000,2000,4000,8000];
 const letters=['A','B','C','D'];
 function shuffle<T>(items:T[]){return [...items].sort(()=>Math.random()-.5);}
 
@@ -110,11 +110,11 @@ export default function GranRetoPage(){
   const chosen=members.filter(m=>selectedIds.includes(m.id));
   if(!chosen.length){setError('Selecciona al menos un integrante para jugar.');return;}
   const pool=bank.filter(q=>category==='Todas las categorías'||q.category===category);
-  if(pool.length<10){setError('No hay suficientes preguntas para esta categoría.');return;}
+  if(pool.length<8){setError('No hay suficientes preguntas para esta categoría.');return;}
   const selected:Question[]=[];
   for(let difficulty=1;difficulty<=3;difficulty++){
    const group=shuffle(pool.filter(q=>q.difficulty===difficulty));
-   const needed=difficulty===1?4:difficulty===2?3:3;
+   const needed=difficulty===1?3:difficulty===2?3:2;
    selected.push(...group.slice(0,needed));
   }
   const finalQuestions=shuffle(selected).sort((a,b)=>a.difficulty-b.difficulty);
@@ -168,7 +168,7 @@ export default function GranRetoPage(){
  return <main className="min-h-screen bg-[#fff9f0] px-4 py-6 text-[#263238] sm:px-8 sm:py-9"><div className="mx-auto max-w-5xl">
   <header className="flex flex-wrap items-center justify-between gap-3"><Link href="/familia/panel" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-emerald-800 shadow-sm"><ArrowLeft size={16}/> Mi familia</Link><span className="inline-flex items-center gap-2 text-sm font-black"><Heart size={16} fill="currentColor" className="text-[#ff8066]"/> JUNTOS</span></header>
 
-  <section className="mt-6 overflow-hidden rounded-[2rem] bg-[#263238] p-6 text-white shadow-soft sm:p-9"><div className="flex flex-wrap items-center justify-between gap-4"><div><span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-emerald-200"><Sparkles size={14}/> Concurso familiar</span><h1 className="mt-4 text-3xl font-black sm:text-5xl">El gran reto <span className="text-[#ffd166]">millonario</span></h1><p className="mt-3 max-w-xl text-sm leading-6 text-white/75 sm:text-base">Seis temas, diez preguntas y un equipo familiar. ¡Piensen, conversen y celebren cada acierto!</p></div><div className="grid h-20 w-20 place-items-center rounded-3xl bg-[#ffd166] text-4xl text-[#263238]"><Trophy size={42}/></div></div></section>
+  <section className="mt-6 overflow-hidden rounded-[2rem] bg-[#263238] p-6 text-white shadow-soft sm:p-9"><div className="flex flex-wrap items-center justify-between gap-4"><div><span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-emerald-200"><Sparkles size={14}/> Concurso familiar</span><h1 className="mt-4 text-3xl font-black sm:text-5xl">El gran reto <span className="text-[#ffd166]">millonario</span></h1><p className="mt-3 max-w-xl text-sm leading-6 text-white/75 sm:text-base">Seis temas, ocho preguntas y un equipo familiar. ¡Piensen, conversen y celebren cada acierto!</p></div><div className="grid h-20 w-20 place-items-center rounded-3xl bg-[#ffd166] text-4xl text-[#263238]"><Trophy size={42}/></div></div></section>
 
   {error&&<p role="alert" className="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
   {notice&&<p role="status" className="mt-5 rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">{notice}</p>}
@@ -184,12 +184,12 @@ export default function GranRetoPage(){
 
   {stage==='playing'&&current&&activePlayer&&<div className="mt-7 grid gap-5 lg:grid-cols-[1fr_300px]">
    <section className="rounded-3xl bg-white p-5 shadow-soft sm:p-7">
-    <div className="flex flex-wrap items-center justify-between gap-3"><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-800">Pregunta {round+1} de 10</span><span className="rounded-full bg-[#FFF0C2] px-3 py-1.5 text-sm font-black text-amber-900">Premio: {ladder[round].toLocaleString('es-CO')} pts</span></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-800">Pregunta {round+1} de 8</span><span className="rounded-full bg-[#FFF0C2] px-3 py-1.5 text-sm font-black text-amber-900">Premio: {ladder[round].toLocaleString('es-CO')} pts</span></div>
     <div className="mt-5 rounded-2xl bg-[#263238] p-5 text-white sm:p-7"><div className="flex items-center gap-2 text-sm font-bold text-emerald-200">{icons[current.category]} {current.category} · {current.difficulty===1?'Fácil':current.difficulty===2?'Intermedio':'Difícil'}</div><h2 className="mt-4 text-xl font-black leading-snug sm:text-2xl">{current.prompt}</h2></div>
     <div className="mt-5 grid gap-3 sm:grid-cols-2">{current.options.map((option,i)=><button key={i} disabled={locked||hiddenOptions.includes(i)} onClick={()=>selectAnswer(i)} className={'flex min-h-16 items-center gap-3 rounded-2xl border-2 p-4 text-left font-bold transition '+(hiddenOptions.includes(i)?'cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300':locked&&i===current.answer?'border-emerald-500 bg-emerald-50 text-emerald-900':locked&&i===choice?'border-red-400 bg-red-50 text-red-900':'border-slate-200 hover:border-emerald-500 hover:bg-emerald-50')}><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-100 text-sm">{letters[i]}</span><span>{hiddenOptions.includes(i)?'Opción eliminada':option}</span>{locked&&i===current.answer&&<CheckCircle2 className="ml-auto shrink-0 text-emerald-700"/>}{locked&&i===choice&&i!==current.answer&&<XCircle className="ml-auto shrink-0 text-red-600"/>}</button>)}</div>
     {!locked&&<div className="mt-5 flex flex-wrap gap-2"><button disabled={usedFifty} onClick={useFifty} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-bold disabled:opacity-40">50/50 {usedFifty?'✓':''}</button><button disabled={usedHelp} onClick={useFamilyHelp} className="rounded-full border border-slate-200 px-4 py-2 text-sm font-bold disabled:opacity-40">Ayuda familiar {usedHelp?'✓':''}</button></div>}
     {helpOpen&&!locked&&<div className="mt-3 rounded-2xl bg-[#FFF0C2] p-4 text-sm text-amber-950"><strong>¡Consulten en familia!</strong> Tienen un momento para debatir. Cuando estén listos, el jugador de turno elige su respuesta.</div>}
-    {locked&&<div className="mt-5 rounded-2xl bg-slate-50 p-4"><p className="font-bold">{choice===current.answer?'¡Muy bien! 🎉':'¡Vamos por la siguiente! 💪'}</p><p className="mt-1 text-sm leading-6 text-slate-600">{current.explanation}</p><button onClick={nextStep} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#263238] px-5 py-3 font-bold text-white">{round===9?'Ver resultados':'Siguiente turno'} →</button></div>}
+    {locked&&<div className="mt-5 rounded-2xl bg-slate-50 p-4"><p className="font-bold">{choice===current.answer?'¡Muy bien! 🎉':'¡Vamos por la siguiente! 💪'}</p><p className="mt-1 text-sm leading-6 text-slate-600">{current.explanation}</p><button onClick={nextStep} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#263238] px-5 py-3 font-bold text-white">{round===7?'Ver resultados':'Siguiente turno'} →</button></div>}
    </section>
    <aside className="space-y-4"><div className="rounded-3xl bg-[#DDF4E7] p-5"><p className="text-xs font-black uppercase tracking-wider text-emerald-800">Es el turno de</p><div className="mt-3 flex items-center gap-3"><span className="grid h-14 w-14 place-items-center rounded-2xl bg-white text-3xl">{activePlayer.avatar_emoji}</span><div><h3 className="text-xl font-black">{activePlayer.display_name}</h3><p className="text-sm text-slate-600">¡Tú puedes!</p></div></div></div><div className="rounded-3xl bg-white p-5 shadow-soft"><h3 className="font-black">Marcador de la partida</h3><div className="mt-3 space-y-3">{scoreList.map(({member,score})=><div key={member.id} className="flex items-center gap-2"><span>{member.avatar_emoji}</span><span className="min-w-0 flex-1 truncate text-sm font-semibold">{member.display_name}</span><strong className="text-sm tabular-nums">{score.toLocaleString('es-CO')}</strong></div>)}</div></div><div className="rounded-3xl bg-[#FFF0C2] p-5"><h3 className="font-black">Escalera de puntos</h3><div className="mt-3 space-y-1">{ladder.map((v,i)=><div key={v} className={'flex justify-between rounded-lg px-3 py-1.5 text-sm '+(i===round?'bg-[#263238] font-black text-white':i<round?'bg-white/70 text-emerald-900':'text-amber-950/70')}><span>Pregunta {i+1}</span><span>{v.toLocaleString('es-CO')}</span></div>)}</div></div></aside>
   </div>}
