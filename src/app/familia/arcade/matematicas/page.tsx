@@ -49,7 +49,7 @@ function makeQuestion(age: number): Question {
     const a = rand(3, 15), b = rand(2, 12);
     if (operation === 0) { answer = a * a; prompt = `¿Cuánto es ${a}²?`; }
     else if (operation === 1) { answer = a * b; prompt = `¿Cuánto es ${a} × ${b}?`; }
-    else if (operation === 2) { answer = (a * b) / 100; prompt = `¿Cuánto es el  ${a}% de ${b * 100}?`; }
+    else if (operation === 2) { answer = a * b; prompt = `¿Cuánto es el ${a}% de ${b * 100}?`; }
     else { answer = a + b * 3; prompt = `Resuelve: ${a} + (${b} × 3)`; }
     explanation = `El resultado correcto es ${answer}.`;
   }
