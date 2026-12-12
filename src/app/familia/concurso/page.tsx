@@ -105,7 +105,7 @@ export default function GranRetoPage(){
  },[router]);
  useEffect(()=>{void load();},[load]);
 
- const current=gameMode==='individual'?(playerQuestionSets[activePlayer?.id||'']||[])[round]:questions[round];
+ const current=gameMode==='individual'?(playerQuestionSets[players[turn]?.id||'']||[])[round]:questions[round];
  const activePlayer=players[turn];
  const scoreList=useMemo(()=>players.map(p=>({member:p,score:scores[p.id]||0})).sort((a,b)=>b.score-a.score),[players,scores]);
 
