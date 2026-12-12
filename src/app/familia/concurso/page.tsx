@@ -27,7 +27,7 @@ const bank:Question[]=[
 {id:'dp5',category:'Deportes',difficulty:2,prompt:'¿En qué deporte se utiliza la expresión “home run”?',options:['Béisbol','Baloncesto','Voleibol','Ciclismo'],answer:0,explanation:'El home run es una jugada del béisbol.'},
 {id:'dp6',category:'Deportes',difficulty:2,prompt:'¿Cuántos puntos vale un tiro libre en baloncesto?',options:['1','2','3','4'],answer:0,explanation:'Un tiro libre convertido vale un punto.'},
 {id:'dp7',category:'Deportes',difficulty:3,prompt:'¿En qué país se originó el judo?',options:['China','Japón','Corea del Sur','Tailandia'],answer:1,explanation:'El judo fue creado en Japón por Jigoro Kano.'},
-{id:'dp8',category:'Deportes',difficulty:3,prompt:'¿Qué distancia tiene una maratón oficial?',options:['21,097 km',' trente km','42,195 km','50 km'],answer:2,explanation:'La distancia oficial de una maratón es 42,195 kilómetros.'},
+{id:'dp8',category:'Deportes',difficulty:3,prompt:'¿Qué distancia tiene una maratón oficial?',options:['21,097 km','30 km','42,195 km','50 km'],answer:2,explanation:'La distancia oficial de una maratón es 42,195 kilómetros.'},
 {id:'pa1',category:'Películas animadas',difficulty:1,prompt:'¿Cómo se llama el muñeco de nieve de Frozen?',options:['Kristoff','Olaf','Sven','Hans'],answer:1,explanation:'Olaf es el simpático muñeco de nieve de Frozen.'},
 {id:'pa2',category:'Películas animadas',difficulty:1,prompt:'¿Qué tipo de pez es Nemo?',options:['Pez payaso','Tiburón','Pez globo','Caballito de mar'],answer:0,explanation:'Nemo es un pez payaso.'},
 {id:'pa3',category:'Películas animadas',difficulty:1,prompt:'¿Cómo se llama el vaquero de Toy Story?',options:['Buzz','Rex','Woody','Andy'],answer:2,explanation:'Woody es el vaquero protagonista de Toy Story.'},
