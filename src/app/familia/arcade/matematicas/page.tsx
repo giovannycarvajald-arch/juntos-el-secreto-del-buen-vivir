@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft, Brain, CheckCircle2, Clock3, Heart, LoaderCircle, RotateCcw, Sparkles, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, Brain, Clock3, Heart, LoaderCircle, RotateCcw, Sparkles, Trophy, Users } from 'lucide-react';
 
 type Member = { id: string; display_name: string; avatar_emoji: string; role: 'parent' | 'child' };
 type Player = Member & { age: number };
@@ -22,7 +22,7 @@ function makeQuestion(age: number): Question {
 
   if (age <= 6) {
     const a = rand(1, 5), b = rand(1, 5);
-    if (Math.random() < 0.7 || a + b <= 10) {
+    if (Math.random() < 0.7) {
       answer = a + b; prompt = `¿Cuánto es ${a} + ${b}?`; explanation = `${a} + ${b} = ${answer}. ¡Puedes contar con tus dedos!`;
     } else {
       const high = Math.max(a, b), low = Math.min(a, b);
