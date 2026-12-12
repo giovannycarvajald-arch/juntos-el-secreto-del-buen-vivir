@@ -16,7 +16,17 @@ type Member = {
   created_at: string;
 };
 
-const avatars = ['😊','🦊','🐻','🐼','🦁','🐸','🐨','🐱','🦄','🐯','🐰','🐵'];
+const avatars = [
+  '😊','🦊','🐻','🐼','🦁','🐸','🐨','🐱','🦄','🐯','🐰','🐵',
+  // Sonic-inspired choices
+  '🦔💨','🦔💙','🦔🌀','🦔⭐','🦔💍','🦔⚡',
+  // K-pop fantasy warrior-inspired choices
+  '🎤⚔️💖','🎤✨🗡️','🎶🛡️💜','🎤🌟⚔️','💗🎵🗡️','🎧✨🛡️',
+  // Dragon Ball-inspired choices
+  '🐉🟠','🟠⭐','🟠🟠','🐲⚡','🥋🔥','☄️🟠',
+  // Powerpuff Girls-inspired choices
+  '💗⭐','💙🪽','💚✨','💗🪽','💙⭐','💚🪽'
+];
 
 export default function FamilyDashboardPage() {
   const router = useRouter();
